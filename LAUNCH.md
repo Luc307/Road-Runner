@@ -20,7 +20,7 @@ Die gewählte Lösung ist eine statische Browser-Version mit einem Spielkern. Lo
 
 | Dienst | Status und Aktion |
 | --- | --- |
-| CrazyGames | Das Registrierungsformular wurde geöffnet. Kontoerstellung oder Login durch Luc sowie Billing sind noch offen. Das Formular verlangt Google-Login oder E-Mail und Passwort sowie Zustimmung zu den Vertragsbedingungen. Vor Einreichung verlangt CrazyGames das Billing-Onboarding. Die Doku nennt die Option „Hold payments“, wenn noch keine Zahlungsdaten hinterlegt werden sollen. KYC, Steuerdaten und Zahlungsdaten direkt im Portal bearbeiten. |
+| CrazyGames | Lucs Anmeldung wurde im Developer Dashboard bestätigt. Billing ist offen. Tipalti zeigt zuerst „Address“, danach „Payment Method“ und „Tax Forms“. Vor Einreichung verlangt CrazyGames das Billing-Onboarding. Die Doku nennt die Option „Hold payments“, wenn noch keine Zahlungsdaten hinterlegt werden sollen. KYC, Steuerdaten und Zahlungsdaten direkt im Portal bearbeiten. |
 | Poki | Die öffentliche Bewerbung verlangt tatsächliches Gameplay-Material. Mit fertigem Prototyp einreichen. |
 | GameDistribution | Zugang bei nachgewiesener Nachfrage einrichten. Eigener SDK-Build erforderlich. |
 | Selbstständigkeit | Bestehende Anmeldung und Tätigkeit für Commissions mit der Spielevermarktung abgleichen. Je nach tatsächlichem Sitz, Alter und Rechtsform bei zuständigem Gewerbeamt oder IHK klären, was für die kommerzielle Veröffentlichung gilt. In Deutschland ist die zuständige Gemeinde Anlaufstelle. Vor Auszahlung die Abrechnung mit dem rechtlichen Inhaber abstimmen. |
