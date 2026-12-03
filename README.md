@@ -1,20 +1,28 @@
 # Web Game Studio
 
-Separates Projekt für ein originales Browserspiel. Die technische Vorschau zeigt nur, dass Phaser im Browser startet. Die Spielidee steht noch offen.
+Originales 2D-Browserspiel. Der Einstieg in `src/main.ts` startet eine leere Phaser-Fläche. Hier kommt nach der Konzeptwahl die erste spielbare Szene hinein.
 
-## Lokal starten
+## Entwickeln
 
-Node.js 24 und npm sind die Projektbasis. Unter Windows verwenden wir `npm.cmd`.
+Mit Node.js 24 und npm unter Windows:
 
 ```powershell
 npm.cmd ci
 npm.cmd run dev
-npm.cmd run typecheck
-npm.cmd run package:portal
 ```
 
-Der Dev-Server ist auf `http://127.0.0.1:5173` erreichbar. Der letzte Befehl erzeugt `dist/` und das geprüfte Archiv `release/browser-build.zip`. Das Archiv enthält `index.html` auf der ersten Ebene. Mit `npm.cmd run preview` lässt sich der Produktionsbuild lokal öffnen.
+Der Dev-Server läuft auf http://127.0.0.1:5173. Vite lädt Änderungen direkt im Browser neu.
 
-Phaser 4, TypeScript und Vite sind fest versioniert. `src/main.ts` ist der Spielstartpunkt. Lokale Spielassets kommen nach `public/` oder als Imports nach `src/`. Die Build-Pfade sind relativ, damit das Spiel unter einem Portalpfad eingebettet laufen kann.
+## Prüfen
+
+```powershell
+npm.cmd run typecheck
+npm.cmd run package:portal
+npm.cmd run preview
+```
+
+Die Vorschau auf http://127.0.0.1:4173 lädt den Produktionsbuild. `release/browser-build.zip` enthält `index.html` auf der ersten Ebene. Relative Build-Pfade erlauben das Laden aus Portal-Unterpfaden. Spielassets aus `src/` importieren, damit Vite die Pfade im Build auflöst.
+
+Phaser 4, TypeScript und Vite sind im Lockfile fixiert. Der Spielkern startet lokal ohne Konto oder Portal-SDK.
 
 [Veröffentlichung und Geschäftsmodell](LAUNCH.md)
