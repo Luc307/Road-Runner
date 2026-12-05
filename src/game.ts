@@ -1,0 +1,154 @@
+export const names=['Road Runner','Duck','Zebra','Among Us','Astronaut']
+export const worlds=['Desert Dash','Willow Creek','Wild Savanna','The Skeld','Lunar Outpost']
+export const finishRow=60, raceLimit=35
+export const mod=(x:number,n:number)=>((x%n)+n)%n
+export function rng(seed:number){
+ return ()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
+}
+export function player(name:string,s:number,x=0,bot=false){
+ return {name,s,x,r:0,bot,d:0,j:0,landed:-10,tx:x,tr:0,score:0,coins:0,idle:0,death:'',at:0,q:[] as number[],vault:false,shield:0,ice:0,got:-10,think:0,place:0}
+}
+export type Player=ReturnType<typeof player>
+export function game(seed:number,theme:number,type:string,players:Player[]){
+ return {seed,theme,type,players,t:0,taken:{} as Record<string,boolean>,done:false}
+}
+export type Game=ReturnType<typeof game>
+export function lane(g:Game,r:number){
+ const special=g.type==='special'
+ const n=rng(Math.imul(r+438,0x45d9f3b)^g.seed)
+ const int=(v:number)=>Math.floor(n()*v)
+ // Each section ends on safe ground. Hash by section so peers can seek independently.
+ const mix=[
+  ['rrrrrg','rrgrrg','rrrglg','rrgwwg','grrrrg','llgrrg'],
+  ['rrrggg','wwgwwg','rrgwwg','wwwgrg','llgrrg','rrrrgg'],
+  ['rrgggg','rgrgrg','ggwwwg','rrrrgg','rggllg'],
+  ['llgllg','rglgrg','lgrrrg','wwgllg','grgrrg'],
+  ['wwwggg','wgwgwg','wwgrrg','llgwwg','rrglgg']
+ ][g.theme]
+ const section=Math.floor((r-2)/6)
+ const group=rng(Math.imul(section+1,0x27d4eb2d)^Math.imul(g.seed,0x45d9f3b))()
+ const kind=r<2?'g':special?(r<finishRow&&[3,7,8,11].includes(r%12)?'r':'g'):mix[Math.floor(group*mix.length)][(r-2)%6]
+ const truck=kind==='r'&&r>4&&n()<.24
+ const speed=(r%2?1:-1)*(kind==='w'?1+n()*.6:kind==='l'?32:1.8+n()*1.5+Math.min(1,r*.012))
+ const gap=kind==='l'?215:kind==='w'?4.4+n()*1.3:6.6+n()*2+(truck?2:0)
+ const blocks=new Map<number,number>()
+ const path=(i:number)=>Math.round(4*Math.sin(i*.19+g.seed))
+ if(kind==='g')for(let i=-28;i<=28;i++){
+  if(Math.abs(i)<=8&&(r>=-2&&r<=1||i===path(r)||i===path(r-1)))continue
+  if(n()<(Math.abs(i)>8?.74:special?0:[.19,.29,.16,.24,.22][g.theme])||Math.abs(i)===9)blocks.set(i,int(6))
+ }
+ const coin=special?Infinity:r===1?2:r>2&&kind!=='w'&&n()<.44?int(15)-7:Infinity
+ blocks.delete(coin)
+ const drops=new Map<number,number>()
+ if(special&&r<finishRow&&r%12===6){
+  const shift=int(4)
+  for(let x=-8+shift;x<8;x+=4)drops.set(x,4)
+ }
+ return {kind,blocks,drops,speed,gap,offset:n()*gap,truck,color:int(6),coin,seed:int(1000)}
+}
+export type Lane=ReturnType<typeof lane>
+const cache=new WeakMap<Game,Map<number,Lane>>()
+export function getLane(g:Game,r:number){
+ let m=cache.get(g)
+ if(!m){m=new Map();cache.set(g,m)}
+ if(!m.has(r)){if(m.size>160)m.clear();m.set(r,lane(g,r))}
+ return m.get(r)!
+}
+export function near(l:Lane,x:number,t:number){
+ return x+mod(l.offset+l.speed*t-x+l.gap/2,l.gap)-l.gap/2
+}
+function danger(l:Lane,x:number,t:number){
+ const dist=Math.abs(near(l,x,t)-x)
+ return l.kind==='w'?(dist>1.68||Math.abs(x)>8.55?'Splash!':''):dist<(l.kind==='l'?9.13:l.kind==='r'?l.truck?1.66:1.03:0)?'Splat!':''
+}
+export function hit(g:Game,p:Player,why:string){
+ if(p.death)return
+ if(why!=='Left behind!'&&why!=='Snatched!'){
+  if(p.shield>g.t)return
+  if(g.type==='special'){
+   p.ice=g.t+.85;p.shield=p.ice+.65;p.q.length=0
+   return
+  }
+ }
+ p.place=g.players.filter(o=>!o.death).length;p.death=why;p.at=g.t
+}
+export function input(g:Game,p:Player,d:number){
+ if(g.done||p.death||p.ice>g.t||g.t<0)return
+ if(!Number.isInteger(d)||d<0||d>3)return
+ if(g.type==='special'){
+  // Latest steering wins. Forward cancels a queued brake.
+  p.q=[d]
+ }else if(p.q.length<2)p.q.push(d)
+}
+export function cutoff(g:Game){
+ if(g.type==='special')return -Infinity
+ return Math.max(g.t+Math.max(0,g.t-25)*.85-6,Math.max(...g.players.map(o=>o.score))-10)
+}
+function target(g:Game,p:Player,d:number){
+ const r=p.r+[1,0,-1,0][d],l=getLane(g,r)
+ let x=p.x+[0,1,0,-1][d]
+ if(l.kind!=='w')x=Math.round(x)
+ return r>=Math.max(-1,p.score-5)&&Math.abs(x)<=8.45&&!l.blocks.has(x)?{x,r,l}:null
+}
+export function step(g:Game,dt:number){
+ if(g.done)return
+ g.t+=dt
+ if(g.t<0)return
+ const race=g.type==='special'
+ const multi=g.players.length>1
+ for(const p of g.players){
+  if(p.death)continue
+  p.idle+=dt
+  if(race&&!p.j&&p.ice<=g.t&&p.r<finishRow){
+   let d=p.q.shift()??0
+   if(p.bot){
+    const pads=getLane(g,p.r+6-mod(p.r,12)).drops
+    if(mod(p.r,12)<6&&pads.size&&Math.random()<.48){
+     const nearest=[...pads.keys()].reduce((a,b)=>Math.abs(a-p.x)<Math.abs(b-p.x)?a:b)
+     d=nearest===p.x?0:nearest>p.x?1:3
+    }
+   }
+   p.vault=getLane(g,p.r).drops.has(p.x)&&d!==2
+   if(p.vault)p.got=g.t
+   p.tr=p.r+(d===2?0:p.vault?3:1)
+   p.tx=Math.max(-8,Math.min(8,p.x+(d===1?1:d===3?-1:0)))
+   p.j=1;p.d=0
+  }
+  if(!race&&p.bot&&!p.j&&g.t>p.think){
+   p.think=g.t+.21+Math.random()*.25
+   const side=Math.random()<.5?1:3
+   for(const d of Math.random()<.18?[side,0,4-side]:[0,side,4-side]){
+    const a=target(g,p,d)
+    if(a&&(!danger(a.l,a.x,g.t+.2)||Math.random()<.05)){input(g,p,d);break}
+   }
+  }
+  if(!race&&!p.j&&p.q.length&&p.ice<=g.t){
+   p.d=p.q.shift()!
+   const a=target(g,p,p.d)
+   if(a){p.tx=a.x;p.tr=a.r;p.j=1;if(multi)p.idle=0}
+  }
+  if(p.j){
+   const delta=Math.min(p.j,dt/(race?(p.vault?.48:.32):.14))
+   p.x+=(p.tx-p.x)*delta/p.j;p.r+=(p.tr-p.r)*delta/p.j;p.j-=delta
+   if(!p.j){p.x=p.tx;p.r=p.tr;p.landed=g.t;if(p.r>p.score){p.score=p.r;p.idle=0}}
+  }else if(getLane(g,p.r).kind==='w')p.x+=getLane(g,p.r).speed*dt
+  const r=Math.round(p.r),l=getLane(g,r),why=danger(l,p.x,g.t)
+  if(race){
+   if(why&&!p.vault)hit(g,p,why)
+   continue
+  }
+  if(why&&(!p.j||l.kind!=='w'))hit(g,p,why)
+  if(p.idle>9)hit(g,p,'Snatched!')
+  if(multi&&p.r<cutoff(g))hit(g,p,'Left behind!')
+  if(p.death||p.j)continue
+  if(p.x===l.coin&&!g.taken[r]){g.taken[r]=true;p.coins++}
+ }
+ const alive=g.players.filter(p=>!p.death)
+ if(race&&(alive.some(p=>p.score>=finishRow)||g.t>=raceLimit)){
+  g.done=true
+  for(const p of alive)p.place=1+alive.filter(o=>o.r>p.r+1e-6).length
+  return
+ }
+ if(!alive.length||multi&&alive.length===1){g.done=true;if(alive.length)alive[0].place=1}
+}
+
