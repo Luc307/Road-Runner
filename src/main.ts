@@ -248,8 +248,23 @@ function scenery(r:number,l:Lane,lo:number,hi:number){
 }
 
 const ui=document.querySelector('main')!
-function get(k:string){try{return Number(localStorage.getItem('runner-'+k))||0}catch{return 0}}
-function save(k:string,v:number){try{localStorage.setItem('runner-'+k,String(v))}catch{}}
+// The test wallet key doubles as the one-time grant marker.
+const testWallet='runner-coins-test-v1'
+function get(k:string){
+ try{
+  if(botsOnly&&k==='coins'){
+   const balance=localStorage.getItem(testWallet)
+   if(balance!==null)return Number(balance)||0
+   const granted=(Number(localStorage.getItem('runner-coins'))||0)+100_000
+   localStorage.setItem(testWallet,String(granted))
+   return granted
+  }
+  return Number(localStorage.getItem('runner-'+k))||0
+ }catch{return 0}
+}
+function save(k:string,v:number){
+ try{localStorage.setItem(botsOnly&&k==='coins'?testWallet:'runner-'+k,String(v))}catch{}
+}
 let audio:AudioContext|undefined
 function tone(f:number,end:number,d=.1){
  if(muted||!audio)return
