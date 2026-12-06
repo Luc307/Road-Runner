@@ -615,12 +615,11 @@ function draw(dt:number){
   v.lift+=(hop*(o.vault?2:.39)-v.lift)*(1-Math.exp(-45*dt))
   const jumpHeight=v.lift
   if(dead&&t>1.25&&multi)return
-  const eagle=dead==='Snatched!'||dead==='Left behind!',splash=dead==='Splash!',lift=eagle?Math.max(0,t-.42)*3:0
-  const flight=eagle?Math.max(0,t-.42)*19:0
+  const eagle=dead==='Snatched!'||dead==='Left behind!',splash=dead==='Splash!',lift=eagle?Math.max(0,t)*10:0
   const k=getLane(g,Math.round(o.r)).kind
   const row=Math.floor(v.r),floor=groundHeight(g,row)
   const ground=floor+(groundHeight(g,row+1)-floor)*(v.r-row)
-  at(x,z+flight,ground)
+  at(x,z,ground)
   box(k==='g'?[0xc9874f,0x77983d,0xb29341,0x465471,0x8985a7][g.theme]:k==='w'?0x684436:0x353848,.19,0,.03,.83,.008,.46)
   if(multi&&!dead){
    const c=o.ice>Math.max(0,g.t)?0x57edff:o.shield>Math.max(0,g.t)?0x369dff:i===me?gold:0xef6357
@@ -637,7 +636,7 @@ function draw(dt:number){
    const landing=.12*Math.max(0,1-(g.t-o.landed)/.075)
    const stance=o.j?.91+hop*.17:1+.018*Math.sin(time*5)-landing
    v.stance+=(stance-v.stance)*(1-Math.exp(-55*dt))
-   at(x,z+flight,ground+(dead?lift:jumpHeight),v.facing,dead&&!eagle?.13:v.stance,mascotSize[o.s])
+   at(x,z,ground+(dead?lift:jumpHeight),v.facing,dead&&!eagle?.13:v.stance,mascotSize[o.s])
    mascot(o.s)
   }
   if(dead&&!eagle&&t<.72){
@@ -645,7 +644,7 @@ function draw(dt:number){
    for(let j=0;j<22;j++)box(splash?0x9ceeff:j%4?white:gold,Math.cos(j*4)*t*2,t*(4+j%4)-10*t*t,Math.sin(j*4)*t*2,.1,.11,.1)
   }
   if(eagle&&lift<14){
-   at(x,z+flight-Math.max(0,.42-t)*23,1+lift+Math.max(0,.42-t)*6,Math.PI)
+   at(x,z,1+lift,Math.PI)
    box(0x734936,0,0,0,.8,.55,1.3)
    for(const d of [-1,1])for(let j=0;j<5;j++)box(j>3?0x48322f:0x694130,d*(.5+j*.37),.26+j*.15*Math.sin(t*19),j*.04,.4,.22,.84-j*.053)
    for(const side of [-1,1])box(gold,side*.24,-.21,0,.13,.24,.29)
@@ -886,7 +885,7 @@ function hud(){
  prevCoins=p.coins;prevItem=p.got;prevDeath=p.death
  const behind=multi&&p.r<cutoff(g)+3
  const countdown=online||multi
- const cue=g.t<0?countdown?String(Math.ceil(-g.t)):'READY':g.t<.42&&countdown?'GO!':p.death?'#'+p.place+' · Spectating':behind?'Keep up!':g.type==='special'?(p.ice>g.t?'Crash!':p.vault?'Vault!':''):p.idle>6?'Hop now!':''
+ const cue=g.t<0?countdown?String(Math.ceil(-g.t)):'READY':g.t<.42&&countdown?'GO!':p.death?'#'+p.place+' · Spectating':behind?'Keep up!':g.type==='special'?(p.ice>g.t?'Crash!':p.vault?'Vault!':''):''
  const status=g.type==='special'?'#'+(1+g.players.filter(o=>!o.death&&o.r>p.r+1e-6).length)+' / '+g.players.length+' | '+(finishRow-p.score)+' to go | '+Math.ceil(raceLimit-Math.max(0,g.t))+'s':multi?g.players.filter(o=>!o.death).length+' left':''
  const stamp=[p.score,p.coins,cue,status].join('/')
  if(stamp===hudText)return
