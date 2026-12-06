@@ -297,8 +297,10 @@ function render(){
  renderer.render(scene,camera)
 }
 function view(w:number,h:number,x:number,y:number,z:number,elevation=50){
- Object.assign(camera,{left:-w/2,right:w/2,top:h/2,bottom:-h/2})
- camera.updateProjectionMatrix()
+ if(camera.right!==w/2||camera.top!==h/2){
+  Object.assign(camera,{left:-w/2,right:w/2,top:h/2,bottom:-h/2})
+  camera.updateProjectionMatrix()
+ }
  camera.position.set(x+16,y+elevation,z+50);camera.lookAt(x,y,z)
 }
 function portrait(s:number,island:boolean){
@@ -338,9 +340,11 @@ let muted=get('mute'),skin=get('skin'),pick=skin,size=3
 const owned=(s:number)=>!s||!!get('owned'+s)
 const add=(k:string,v:number)=>save(k,get(k)+v)
 const cash=()=>get('coins')
-let page='shop',mode='menu',me=0,time=0,cam=0,cx=0,ended=0,paid=0,online=false
-let press:{key:string}|{pointer:number,x:number,y:number}|undefined,charge=0
-function cancelPress(){press=undefined;charge=0}
+let page='shop',mode='menu',me=0,time=0,cam=0,cx=0,followRow=0,followX=0,ended=0,paid=0,online=false
+const held=new Map<string,number>()
+let nextMove=0
+let pointer:{id:number,x:number,y:number}|undefined
+function cancelInput(){held.clear();pointer=undefined}
 function fresh(s:number,type='solo'){
  return game(Math.random()*2**32>>>0,s,type,[player(nickname,s)])
 }
@@ -349,6 +353,7 @@ const self=()=>g.players[me]
 const labels=document.createElement('div')
 labels.id='labels';document.body.append(labels)
 const smooth=new Map<number,{x:number,r:number,facing:number,stance:number,lift:number}>()
+const verticalPerRow=2500/(Math.hypot(16,50)*Math.hypot(16,50,50))
 function groundHeight(g:Game,row:number){
  const k=getLane(g,row).kind
  return k==='w'||k==='l'?.06:k==='r'?-.044:.013
@@ -356,21 +361,17 @@ function groundHeight(g:Game,row:number){
 function draw(dt:number){
  count=0
  const p=self(),menu=mode==='menu'||mode==='queue',multi=g.players.length>1
- const charging=press&&mode==='run'&&!dialog.open&&!p.j&&!p.death&&p.ice<=Math.max(0,g.t)
- charge+=((charging?1:0)-charge)*(1-Math.exp(-(charging?27:34)*dt))
  const ratio=innerWidth/innerHeight
- const watch=p.death&&!g.done&&g.t-p.at>1.35?g.players.find(o=>!o.death)||p:p
- const capture=watch.death==='Snatched!'||watch.death==='Left behind!'
- const age=g.t-watch.at+(g.done?time-ended:0)
- const focus=watch.death?Math.min(1,age*4):0
- const zoom=1-focus*(capture?.42:.12)
- const height=Math.min(24,Math.max(multi?12:10, (multi?10:8.5)/ratio),34/ratio)*zoom,width=height*ratio
- const drift=menu||multi?0:Math.min(height*.19,Math.max(0,watch.idle-.6)*.42)
- const lead=watch.r+(watch.death?0:drift)
- cam+=(lead-cam)*(1-Math.exp(-(watch.death?14:8)*dt))
- cx+=(watch.x-cx)*(1-Math.exp(-9*dt))
- const offset=height*(menu?.16:.19-focus*.11)
- const tx=cx-offset*.32,tz=-cam-offset
+ const zoom=g.t<0?.78+.22*Math.max(0,g.t+1):1
+ const height=Math.min(24,Math.max(multi?12:9.7,(multi?10:7.5)/ratio),34/ratio)*zoom,width=height*ratio
+ const watch=p.death&&!g.done&&g.t-p.at>1.3?g.players.find(o=>!o.death)||p:p
+ const follow=1-Math.exp(-10*dt)
+ followRow+=(watch.r-followRow)*follow;followX+=(watch.x-followX)*follow
+ cam+=(followRow-cam)*follow;cx+=(followX-cx)*follow
+ const offset=height*(menu?.16:.22),tx=cx-offset*.32
+ // Match the cutoff to the bottom of the tilted camera at the runner's column.
+ const edgeCenter=cutoff(g)+height*.5/verticalPerRow-.32*(watch.x-tx)
+ const tz=-Math.max(cam+offset,menu?-Infinity:edgeCenter)
  view(width,height,tx,0,tz)
  camera.updateMatrixWorld()
  const bound=width*.5+height*.25+3
@@ -395,7 +396,7 @@ function draw(dt:number){
  }
  let tags=''
  g.players.forEach((o,i)=>{
-  const facing=menu?1.22:Math.PI-o.d*Math.PI/2
+  const facing=menu?1.22:Math.PI-(g.type==='special'?0:o.d)*Math.PI/2
   const v=smooth.get(i)||{x:o.x,r:o.r,facing,stance:1,lift:0}
   const rate=online?1-Math.exp(-50*dt):1
   v.x+=(o.x-v.x)*rate;v.r+=(o.r-v.r)*rate;smooth.set(i,v)
@@ -419,20 +420,13 @@ function draw(dt:number){
    const pos=new T.Vector3(x,ground+mascotHeight[o.s]*mascotSize[o.s]+.19+jumpHeight,z).project(camera)
    if(g.type!=='special'||i===me||Math.hypot(o.x-p.x,o.r-p.r)>2)tags+='<em style="left:'+(pos.x+1)*50+'%;top:'+(1-pos.y)*50+'%;color:'+(i===me?'#ffe449':'white')+'">'+(i===me?'YOU':o.name)+'</em>'
   }
-  if(!dead&&o.idle>6){
-   const v=(o.idle-6)%1.55
-   at(x+1-v,z-8+v*9,.069)
-   box(0x554052,0,0,0,.48,.012,1)
-   box(0x554052,0,0,0,2.7,.011,.38)
-  }
   if(!dead&&o.j){
    at(x,z,ground,v.facing)
    for(const d of [-1,1])box(g.theme>=3?0x81faff:0xffebc5,d*.17,.06+(1-o.j)*.12,-.67+o.j*.33,.08,.07,.09)
   }
   if(!splash&&lift<14){
-   const squash=i===me?charge*.23:0
    const landing=.12*Math.max(0,1-(g.t-o.landed)/.075)
-   const stance=o.j?.91+hop*.17-squash*o.j:1+.018*Math.sin(time*5)-Math.max(squash,landing)
+   const stance=o.j?.91+hop*.17:1+.018*Math.sin(time*5)-landing
    v.stance+=(stance-v.stance)*(1-Math.exp(-55*dt))
    at(x,z+flight,ground+(dead?lift:jumpHeight),v.facing,dead&&!eagle?.13:v.stance,mascotSize[o.s])
    mascot(o.s)
@@ -470,7 +464,6 @@ const art:Record<string,string>={
  heart:'.rrr.rrr./rfffrfffr/rwffffffr/rfffffffr/.rfffffr./..rfffr../...rfr.../....r....',
  shield:'ccccccccc/bwwcccccb/bwccccccb/bcccccccb/bcccccccb/.bcccccb./..bcccb../...bcb.../....b....',
  ice:'c...c...c/.c.ccc.c./..c.c.c../.c.cwc.c./cccwwwccc/.c.cwc.c./..c.c.c../.c.ccc.c./c...c...c',
- blast:'kkkkkkkkkkk/rrwrrrrrrry/ddddddddddo/.kkkkk...../.kk..k...../.kk.k....../kkk........',
  machine:'...rrrrrrr.../..ccccccccc../.cwwccccccwc./.cwcccyyccwc./.ccrrcoobbcc./.cyyddbbffcc./..oobbddrrc../..rrrrrrrrr../.rffrwwwrrfr./.rffrskwrrfr./.rffrrrrrrfr./.rrrkkkkkrrr./.dddkkkkkddd.'
 }
 const palette:Record<string,string>={k:'#202643',w:'#fffef0',s:'#9dafcb',r:'#fa454f',f:'#ff8190',d:'#bc3541',o:'#ef8b1c',y:'#ffdc32',b:'#2886df',c:'#65e3ff',g:'#ffc478'}
@@ -564,7 +557,7 @@ function lobby(){
  const sp=page==='special'
  const opponents=botsOnly?'All opponents are bots.':'Empty seats fill with bots after 9 seconds.'
  const playLabel=botsOnly?'PLAY VS BOTS':'FIND MATCH'
- return '<div class="split">'+showcase(skin,false).replace(worlds[skin],'Arena · Desert Dash')+'<div class="rules"><h2>'+(sp?'Vault Rush':'Last runner standing')+'</h2><p>'+(sp?'Race to row 60. Farthest wins at 35s.':'Keep up or get snatched.')+' '+opponents+'</p><div class="sizes">'+[3,5,10].map(n=>btn('size'+n,n+'',''+(n===size?'gold':''))).join('')+' players</div><p>Win +'+size*5+' coins · Lose up to 5</p>'+startButton('start',playLabel)+'</div></div>'+(sp?'<h3>'+pix('special')+' Vault over traffic</h3><p>Release to hop. Left and right hop diagonally. Down hops in place. Lightning pads vault over traffic. Crashes slow you down.</p>':'')
+ return '<div class="split">'+showcase(skin,false).replace(worlds[skin],'Arena · Desert Dash')+'<div class="rules"><h2>'+(sp?'Vault Rush':'Last runner standing')+'</h2><p>'+(sp?'Race to row 60. Farthest wins at 35s.':'Keep up or get snatched.')+' '+opponents+'</p><div class="sizes">'+[3,5,10].map(n=>btn('size'+n,n+'',''+(n===size?'gold':''))).join('')+' players</div><p>Win +'+size*5+' coins · Lose up to 5</p>'+startButton('start',playLabel)+'</div></div>'+(sp?'<h3>'+pix('special')+' Vault over traffic</h3><p>Tap or hold a direction to hop. Left and right hop diagonally. Down hops in place. Lightning pads vault over traffic. Crashes slow you down.</p>':'')
 }
 function menu(){
  if(spinning)return
@@ -620,7 +613,7 @@ function connect(){
 function go(tab:string){
  if(mode==='queue'||mode==='run'&&online)send('leave')
  if(spinning)return
- cancelPress();dialog.close();mode='menu';page=tab;online=false;me=0;cam=cx=0;smooth.clear()
+ cancelInput();dialog.close();mode='menu';page=tab;online=false;me=0;cam=cx=followRow=followX=0;smooth.clear()
  if(tab==='shop')pick=skin
  g=fresh(tab==='daily'?serverDay%5:['special','multi'].includes(tab)?0:skin)
  g.players[0].s=skin
@@ -629,7 +622,7 @@ function go(tab:string){
 }
 let prevCoins=0,prevItem=-10,prevDeath='',hudText='',reward=0
 function begin(net:boolean){
- cancelPress();mode='run';online=net;cam=0;cx=self().x;smooth.clear()
+ cancelInput();mode='run';online=net;cam=followRow=self().r;cx=followX=self().x;smooth.clear()
  prevCoins=0;prevItem=-10;prevDeath=hudText=''
  ui.className='play'
  ui.innerHTML='<header><strong id="score"></strong><div><span id="count"></span>'+btn('pause',icon('pause'),'square',net?'Leave match':'Pause')+'</div></header><div id="cue"></div><div id="status"></div>'
@@ -649,7 +642,7 @@ function start(){
 }
 function finish(){
  if(mode!=='run')return
- cancelPress();dialog.close();mode='finish';ended=time;ui.innerHTML=''
+ cancelInput();dialog.close();mode='finish';ended=time;ui.innerHTML=''
  const p=self(),multi=g.players.length>1,win=multi&&p.place===1
  add('runs'+p.s,1)
  save('record'+p.s,Math.max(get('record'+p.s),p.score))
@@ -678,7 +671,6 @@ function hud(){
    const l=getLane(g,r)
    if(l.kind==='l'&&warningTrain(l,g.t)){tone(470,315,.24);lastAlarm=time;break}
   }
-  if(p.idle>6){tone(920,640,.14);lastAlarm=time}
  }
  if(p.coins>prevCoins||p.got>prevItem)tone(780,1580,.22)
  if(p.death&&!prevDeath)tone(260,38,.45)
@@ -707,7 +699,7 @@ function action(k:string){
  if(k==='start')return start()
  if(k==='refresh'){connect();send('board');return}
  if(k==='pause'){
-  cancelPress()
+  cancelInput()
   if(!online)mode='pause'
   modal('<h2>'+(online?'Leave match?':'Paused')+'</h2>'+(online?'<p>The game continues. Leaving forfeits this run.</p>':'')+sound()+' '+btn('leave','Leave')+' '+btn('close','Resume','gold'))
   return
@@ -800,23 +792,12 @@ function action(k:string){
 }
 document.onclick=e=>{const b=(e.target as Element).closest('button');if(b&&!b.disabled)action(b.dataset.id!)}
 dialog.oncancel=e=>{e.preventDefault();if(!dialog.hasAttribute('data-ad'))action(['queue','result'].includes(mode)?'leave':'close')}
-function startPress(next:NonNullable<typeof press>){
- if(dialog.open)return false
+function move(d:number){
  if(mode==='menu'&&page==='solo')start()
- if(mode!=='run'||self().death)return false
- activate()
- press=next
- return true
-}
-function release(d:number){
- press=undefined
  if(mode!=='run'||dialog.open||self().death||self().ice>Math.max(0,g.t))return
+ activate()
  if(g.type==='solo'&&g.t<0){g.t=0;ui.querySelector('.intro')?.remove()}
  if(g.t>=0&&(online?send('input',d):input(g,self(),d)))tone(245+self().s*45,455,.068)
-}
-function direction(code:string){
- const index=['ArrowUp','ArrowRight','ArrowDown','ArrowLeft','KeyW','KeyD','KeyS','KeyA','Space'].indexOf(code)
- return index<0?-1:index%4
 }
 window.onkeydown=e=>{
  if(dialog.open){
@@ -824,34 +805,47 @@ window.onkeydown=e=>{
   else if(mode==='result'&&e.key===' '){e.preventDefault();action('start')}
   return
  }
- if(e.key==='Escape'||e.key==='p'){if(e.repeat)return;if(mode==='run')action('pause');else if(mode==='menu')go(page==='daily'?'solo':'shop');return}
- const d=direction(e.code)
- if(d<0||e.code==='Space'&&e.target instanceof HTMLButtonElement)return
- if(mode==='menu'&&page==='profile'&&d%2){if(!e.repeat)action(d===1?'next':'prev');return}
+ const key=e.key.toLowerCase()
+ if(key==='escape'||key==='p'){
+  if(e.repeat)return
+  held.clear()
+  if(mode==='run')action('pause')
+  else if(mode==='menu')go(page==='daily'?'solo':'shop')
+  return
+ }
+ const keys=['arrowup','arrowright','arrowdown','arrowleft','w','d','s','a']
+ const direction=key===' '&&!(e.target instanceof HTMLButtonElement)?0:keys.indexOf(key)
+ if(direction<0)return
  if(mode==='run'||mode==='menu'&&page==='solo'){
   e.preventDefault()
-  if(!e.repeat)startPress({key:e.code})
+  if(e.repeat)return
+  move(direction%4)
+  held.set(key,direction%4)
+  nextMove=time+.16
  }
 }
-window.onkeyup=e=>{
- if(press&&'key' in press&&press.key===e.code){
-  e.preventDefault();release(direction(e.code))
- }
+window.onkeyup=e=>{held.delete(e.key.toLowerCase())}
+renderer.domElement.onpointerdown=e=>{
+ if(pointer||e.button!==0)return
+ pointer={id:e.pointerId,x:e.clientX,y:e.clientY}
+ renderer.domElement.setPointerCapture(e.pointerId)
 }
-const canvas=renderer.domElement
-canvas.onpointerdown=e=>{
- if(e.isPrimary&&e.button===0&&startPress({pointer:e.pointerId,x:e.clientX,y:e.clientY}))canvas.setPointerCapture(e.pointerId)
+function swipe(e:PointerEvent){
+ if(pointer?.id!==e.pointerId)return
+ const x=e.clientX-pointer.x,y=e.clientY-pointer.y
+ if(Math.max(Math.abs(x),Math.abs(y))<20)return
+ pointer=undefined
+ move(Math.abs(x)>Math.abs(y)?x>0?1:3:y>0?2:0)
 }
-canvas.onpointerup=e=>{
- if(!press||!('pointer' in press)||press.pointer!==e.pointerId)return
- const a=e.clientX-press.x,b=e.clientY-press.y
- release(Math.max(Math.abs(a),Math.abs(b))<20?0:Math.abs(a)>Math.abs(b)?a>0?1:3:b>0?2:0)
+renderer.domElement.onpointermove=swipe
+renderer.domElement.onpointerup=e=>{
+ if(pointer?.id!==e.pointerId)return
+ swipe(e)
+ if(pointer){pointer=undefined;move(0)}
 }
-canvas.onpointercancel=canvas.onlostpointercapture=e=>{
- if(press&&'pointer' in press&&press.pointer===e.pointerId)cancelPress()
-}
-window.onblur=()=>{cancelPress();if(mode==='run'&&!online)action('pause')}
-document.addEventListener('visibilitychange',()=>{if(document.hidden)cancelPress()})
+renderer.domElement.onlostpointercapture=e=>{if(pointer?.id===e.pointerId)pointer=undefined}
+window.onblur=()=>{cancelInput();if(mode==='run'&&!online)action('pause')}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)cancelInput()})
 let stamp=day()
 setInterval(()=>{
  if(page==='shop'&&mode==='menu'){
@@ -872,6 +866,11 @@ renderer.setAnimationLoop(now=>{
  time+=dt
  if(mode==='menu'||mode==='queue')g.t+=dt
  if(mode==='run'){
+  const direction=[...held.values()].at(-1)
+  if(direction!==undefined&&time>=nextMove){
+   move(direction)
+   nextMove=time+(g.type==='special'?.23:.1)
+  }
   if(!online){
    const steps=Math.ceil(dt*90)
    for(let i=0;i<steps;i++)step(g,dt/steps)

@@ -20,7 +20,7 @@ export function fillRace(players:Player[],size:number){
 }
 export type Player=ReturnType<typeof player>
 export function game(seed:number,theme:number,type:string,players:Player[]){
- return {seed,theme,type,players,t:0,taken:{} as Record<string,boolean>,done:false}
+ return {seed,theme,type,players,t:0,edge:-8,taken:{} as Record<string,boolean>,done:false}
 }
 export type Game=ReturnType<typeof game>
 export function lane(g:Game,r:number){
@@ -90,15 +90,15 @@ export function hit(g:Game,p:Player,why:string){
 export function input(g:Game,p:Player,d:number){
  if(g.done||p.death||p.ice>g.t||g.t<0)return
  if(!Number.isInteger(d)||d<0||d>3)return
- const continuing=p.j>0&&p.j<=.48&&!p.vault
+ const continuing=p.j>0&&!p.vault&&(d===p.d||p.j<=.55)
  const x=!p.j?p.x:continuing?p.tx:p.fx
  const r=!p.j?p.r:continuing?p.tr:p.fr
  const a=target(g,{x,r,score:p.score},d)
  if(!a||p.j&&a.x===p.tx&&a.r===p.tr)return
- if(continuing&&r>p.score){p.score=r;p.idle=0}
  p.fx=x;p.fr=r;p.tx=a.x;p.tr=a.r
- if(!p.j||continuing)p.j=1
- p.d=g.type==='special'?0:d
+ if(!p.j)p.j=1
+ else p.j=Math.max(p.j,.65)
+ p.d=d
  if(a.vault&&!p.vault)p.got=g.t
  p.vault=a.vault
  if(g.players.length>1)p.idle=0
@@ -106,6 +106,7 @@ export function input(g:Game,p:Player,d:number){
 }
 export function cutoff(g:Game){
  if(g.type==='special')return -Infinity
+ if(g.players.length===1)return g.edge
  return Math.max(g.t+Math.max(0,g.t-25)*.85-6,Math.max(...g.players.map(o=>o.score))-10)
 }
 function target(g:Game,p:Pick<Player,'x'|'r'|'score'>,d:number){
@@ -119,7 +120,7 @@ function target(g:Game,p:Pick<Player,'x'|'r'|'score'>,d:number){
  if(l.kind!=='w')x=Math.round(x)
  return r>=Math.max(-1,p.score-5)&&Math.abs(x)<=8.45&&!l.blocks.has(x)?{x,r,vault:false}:null
 }
-const hopDuration=(g:Game,vault:boolean)=>g.type==='special'?(vault?.48:.32):.132
+const hopDuration=(g:Game,vault:boolean)=>g.type==='special'?(vault?.38:.23):.1
 const hopRemaining=(timeLeft:number)=>timeLeft*(.4+.6*timeLeft)
 function safeHop(g:Game,p:Player,a:NonNullable<ReturnType<typeof target>>,t:number){
  const duration=hopDuration(g,a.vault)
@@ -167,6 +168,11 @@ export function step(g:Game,dt:number){
  if(g.t<0)return
  const race=g.type==='special'
  const multi=g.players.length>1
+ if(!race&&!multi){
+  const p=g.players[0]
+  if(p&&p.idle>=3)g.edge=Math.max(g.edge,p.score-8+(p.idle+dt-3)*1.6)
+ }
+ const edge=cutoff(g)
  for(const p of g.players){
   if(p.death)continue
   p.idle+=dt
@@ -180,8 +186,7 @@ export function step(g:Game,dt:number){
   const why=danger(g,p.x,p.r,g.t,!!p.j,p.vault)
   if(why)hit(g,p,why)
   if(race)continue
-  if(p.idle>9)hit(g,p,'Snatched!')
-  if(multi&&p.r<cutoff(g))hit(g,p,'Left behind!')
+  if(p.r<=edge)hit(g,p,multi?'Left behind!':'Snatched!')
   if(p.death||p.j)continue
   const r=Math.round(p.r),l=getLane(g,r)
   if(p.x===l.coin&&!g.taken[r]){g.taken[r]=true;p.coins++}
