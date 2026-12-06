@@ -249,13 +249,14 @@ function scenery(r:number,l:Lane,lo:number,hi:number){
 
 const ui=document.querySelector('main')!
 // The test wallet key doubles as the one-time grant marker.
+const testCoinGrant=100_000
 const testWallet='runner-coins-test-v1'
 function get(k:string){
  try{
   if(botsOnly&&k==='coins'){
    const balance=localStorage.getItem(testWallet)
    if(balance!==null)return Number(balance)||0
-   const granted=(Number(localStorage.getItem('runner-coins'))||0)+100_000
+   const granted=(Number(localStorage.getItem('runner-coins'))||0)+testCoinGrant
    localStorage.setItem(testWallet,String(granted))
    return granted
   }
