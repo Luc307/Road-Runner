@@ -1,5 +1,5 @@
 import * as T from 'three'
-import '@fontsource/press-start-2p/latin-400.css'
+import '@fontsource-variable/pixelify-sans'
 import './style.css'
 
 const renderer=new T.WebGLRenderer({antialias:true,alpha:true})
@@ -26,7 +26,6 @@ function box(c:number,x:number,y:number,z:number,w:number,h:number,d:number){
  mesh.setColorAt(count++,colors.get(c)!)
 }
 const white=0xfffdf2,black=0x222035,gold=0xffcb22,red=0xff423a
-import '@fontsource/lilita-one/latin-400.css'
 import {names,worlds,items,mod,cutoff,game,player,step,input,getLane,near,type Lane,type Game} from './game'
 function mascot(s:number){
  const blue=0x2861dd,sky=0x60bcff,navy=0x283f9d,orange=0xffa21c
@@ -263,21 +262,9 @@ const icons:Record<string,string>={
 function icon(k:string){
  return '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="'+(k==='cup'?'#ffda34':'white')+'" fill-rule="evenodd" d="'+icons[k]+'"/>'+(k==='bird'?'<path fill="#ff463e" d="M13 2h5v3h-5zM19 12h2v3h-2z"/><path fill="#ffaa16" d="M20 9h4v3h-4zM8 20h2v3H8zM14 20h2v3h-2z"/><path fill="#252547" d="M16 7h2v2h-2z"/>':'')+'</svg>'
 }
-const letters:Record<string,string>={
- R:'M0 0H8V1H10V7H8V9H10V14H6V10H4V14H0ZM4 3V6H6V3Z',
- O:'M1 0H9V1H10V13H9V14H1V13H0V1H1ZM4 3V11H6V3Z',
- A:'M2 0H8V2H10V14H6V10H4V14H0V2H2ZM4 4V7H6V4Z',
- D:'M0 0H8V1H9V2H10V12H9V13H8V14H0ZM4 3V11H6V3Z',
- U:'M0 0H4V11H6V0H10V13H9V14H1V13H0Z',
- N:'M0 0H4V3H5V5H6V0H10V14H6V11H5V9H4V14H0Z',
- E:'M0 0H10V3H4V5H9V9H4V11H10V14H0Z'}
-function word(t:string,tx:number,ty:number,fill:string,side:string){
- const paths=[...t].map((c,i)=>'<path transform="translate('+11*i+')" d="'+letters[c]+'"/>').join('')
- let out=''
- for(const border of [true,false])for(let i=10;i>=0;i--)out+='<g fill-rule="evenodd" transform="translate('+(tx+i*.19)+' '+(ty+i*.29)+')" fill="'+(i?side:fill)+'" stroke="#191829" stroke-width="'+(border?2.2:0)+'">'+paths+'</g>'
- return out
-}
-const logo='<svg class="logo" viewBox="-3 -4 74 44" role="img" aria-label="Road Runner"><g transform="skewY(-5) translate(0 4)">'+word('ROAD',11,0,'white','#9da5c4')+word('RUNNER',0,17,'#ffdf39','#e78b15')+'</g></svg>'
+const logo='<svg class="logo" viewBox="0 0 74 40" role="img" aria-label="Road Runner">'+
+ '<g transform="skewY(-5)" text-anchor="middle" font-size="21" font-weight="700" stroke="#191829" stroke-width="2.2" paint-order="stroke">'+
+ '<text x="37" y="18" fill="white">ROAD</text><text x="37" y="35" fill="#ffdf39">RUNNER</text></g></svg>'
 
 
 function render(){

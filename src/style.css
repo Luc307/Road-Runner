@@ -1,6 +1,6 @@
 *{box-sizing:border-box}
 :root{--ink:#202743;--blue:#139ee7;--gold:#ffce32;--paper:#fffcf1;--stroke:3px solid var(--ink);font-size:clamp(15px,min(2.35vh,2vw),22px)}
-body{margin:0;overflow:hidden;font-family:'Lilita One',sans-serif;color:var(--ink);user-select:none;background:#ffc679}
+body{margin:0;overflow:hidden;font-family:'Pixelify Sans Variable',sans-serif;color:var(--ink);user-select:none;background:#ffc679}
 canvas{display:block;touch-action:none}
 main,#labels{position:fixed;inset:0;pointer-events:none}
 main{z-index:1}
@@ -10,9 +10,9 @@ header>div,.bar,.sizes,.dailyhead{display:flex;align-items:center;gap:.65rem}
 .logo{width:7.85rem;filter:drop-shadow(2px 3px var(--ink))}
 h1,h2,h3,p{margin:0}
 h1,.play,#labels,.caption,nav span,.card span,.go,.result{color:white;text-shadow:2px 2px var(--ink),-2px -2px var(--ink),2px -2px var(--ink),-2px 2px var(--ink),0 4px var(--ink)}
-h1{position:absolute;left:50%;transform:translateX(-50%);text-transform:uppercase;font:1.34rem 'Press Start 2P';text-shadow:3px 3px var(--ink),-3px -3px var(--ink),3px -3px var(--ink),-3px 3px var(--ink),0 6px var(--ink)}
+h1{position:absolute;left:50%;transform:translateX(-50%);text-transform:uppercase;font-size:1.5rem;text-shadow:3px 3px var(--ink),-3px -3px var(--ink),3px -3px var(--ink),-3px 3px var(--ink),0 6px var(--ink)}
 b,strong,h2,h3{font-weight:400}
-button,input{font:inherit;color:inherit}
+button,input,select,textarea{font:inherit;color:inherit}
 button{pointer-events:auto;touch-action:manipulation;cursor:pointer;background:var(--blue);color:white;border:var(--stroke);box-shadow:inset 0 3px #ffffff69,inset 0 -4px #17285444,0 3px var(--ink);border-radius:5px;display:inline-flex;justify-content:center;align-items:center;gap:.36rem;padding:.48rem .84rem;min-height:2.25rem;transition:transform .1s,filter .1s}
 button:disabled{cursor:default;background:#d6deeb!important;color:#53617f;border-color:#97a5bd;box-shadow:inset 0 -3px #b5c3d7}
 @media(hover:hover){button:hover:not(:disabled){filter:brightness(1.08);transform:translateY(-2px)}}
@@ -22,7 +22,7 @@ button svg,.pix{width:1.65rem;height:1.65rem;vertical-align:middle;flex-shrink:0
 .pix{filter:drop-shadow(1.5px 0 var(--ink)) drop-shadow(-1.5px 0 var(--ink)) drop-shadow(0 -1.5px var(--ink)) drop-shadow(0 2px var(--ink))}
 .plain{padding:.25rem;background:none;box-shadow:none;border:none;color:inherit}
 .square{width:2.65rem;height:2.65rem;padding:0}
-.wallet{background:var(--ink);color:#ffe04b;min-width:5.5rem;font:1rem 'Press Start 2P';box-shadow:0 3px #12162a}
+.wallet{background:var(--ink);color:#ffe04b;min-width:5.5rem;font-size:1.1rem;box-shadow:0 3px #12162a}
 .gold,.go,.banner{background:var(--gold);color:var(--ink)}
 .go{color:white;font-size:1.38rem;min-width:9rem;padding:.75rem 1.4rem;background:#ffb51d}
 .go svg{filter:drop-shadow(2px 2px var(--ink))}
@@ -32,7 +32,7 @@ article{margin:auto;width:min(45rem,100%);animation:appear .2s ease-out}
 .split,.shopgrid{display:grid;grid-template-columns:1fr 1.1fr;gap:1.1rem}
 small{display:block;font-size:.78rem}
 .name{background:#194e94;color:white;display:flex;align-items:center;gap:.72rem;padding:.32rem .67rem;border-radius:5px;font-size:1.34rem}
-.name small{font: .49rem 'Press Start 2P';color:#9edfff;margin-bottom:.35rem}
+.name small{font-size:.875rem;color:#9edfff;margin-bottom:.35rem}
 .name .head{background:#6cd4ff;border:2px solid #122d62;border-radius:4px;width:2.65rem}
 .name button,strong{margin-left:auto}
 .stat,.wins,.gift,.quest{display:flex;align-items:center;gap:.65rem;background:#e5eef7;padding:.34rem .68rem;border-radius:4px;margin-top:.29rem}
@@ -98,21 +98,21 @@ p{margin:.58rem 0 .86rem}
 dialog{text-align:center;min-width:min(21rem,94vw);color:var(--ink);animation:appear .22s}
 dialog h2{margin:.4rem 0 1rem}dialog .showcase{margin-bottom:1rem}
 dialog::backdrop{background:#131c426a}input{padding:.5rem;max-width:70vw}
-.result{font:2rem 'Press Start 2P';color:var(--gold)}
+.result{font-size:2rem;color:var(--gold)}
 .shake{animation:shake .14s infinite alternate}.pop{animation:appear .3s}
-#labels em{position:absolute;transform:translate(-50%,-100%);font-size:.7rem;font-style:normal}
-.play{font:1.2rem 'Press Start 2P';text-align:center}
+#labels em{position:absolute;transform:translate(-50%,-100%);font-size:.9rem;font-style:normal}
+.play{font-size:1.2rem;text-align:center}
 .play header strong{margin:0;font-size:2rem}
 #count,#cue{color:#ffe144}
 #cue{position:absolute;top:25%;width:100%}
-#status{font-size:.7rem}.fire{position:absolute;bottom:6%;right:5%;background:#ef4a57}
+#status{font-size:.9rem}.fire{position:absolute;bottom:6%;right:5%;background:#ef4a57}
 @keyframes float{50%{transform:translateY(-4px)}}
 @keyframes appear{from{transform:translateY(6px) scale(.98)}}
 @keyframes shake{from{transform:rotate(-8deg)}to{transform:rotate(8deg) scale(1.1)}}
 @media(max-width:700px){
  :root{font-size:clamp(13px,3.62vw,17px)}
- header{padding:.58rem .7rem}.logo{width:5rem}h1{font-size:.79rem;left:44%}
- .daily h1,.multi h1{font-size:.62rem}
+ header{padding:.58rem .7rem}.logo{width:5rem}h1{font-size:1.05rem;left:44%}
+ .daily h1,.multi h1{font-size:.9rem}
  header>div{gap:.32rem}.wallet{min-width:3rem;font-size:.68rem;padding:.25rem}.square{width:2.35rem;height:2.35rem}
  .wrap{padding:.38rem .59rem .85rem}
  article{padding:.75rem .75rem 1.15rem;border-width:3px}
@@ -138,5 +138,5 @@ dialog::backdrop{background:#131c426a}input{padding:.5rem;max-width:70vw}
  .solo h1{left:3vw;transform:none}
 }
 .name>div{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-@media(max-width:700px){.wallet{max-width:5.5rem;font-size:.62rem}.wallet .pix{width:1.1rem}}
+@media(max-width:700px){.wallet{max-width:5.5rem;font-size:.9rem}.wallet .pix{width:1.1rem}}
 
