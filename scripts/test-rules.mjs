@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict'
-import {game,player,step,getLane,lane,input,hit} from '../src/game.ts'
+import {game,player,step,getLane,lane,input,hit,cutoff} from '../src/game.ts'
 
 {
  const p=player('A',0),g=game(42,0,'solo',[p])
  input(g,p,0)
  step(g,.03)
- assert.ok(p.r>.23,'The hop moves promptly after release')
- step(g,.08)
+ assert.ok(p.r>.23,'The hop moves promptly after input')
+ step(g,.05)
  const beforeLanding=p.r
  step(g,.025)
  assert.equal(p.r,1)
@@ -19,11 +19,13 @@ for(const type of ['solo','multi','special']){
  step(g,.1)
  assert.equal(p.j,0,'Standing still requires no input')
  input(g,p,0)
- assert.equal(p.j,1,'A release starts the hop immediately')
- for(let i=0;i<30;i++)input(g,p,0)
+ assert.equal(p.j,1,'An input starts the hop immediately')
+ getLane(g,2).kind='g'
+ assert.equal(input(g,p,0),true,'A second tap extends the current hop immediately')
+ assert.equal(p.tr,2)
  step(g,.4)
  step(g,.4)
- assert.deepEqual([p.r,p.j],[1,0],'Releases during a hop never replay')
+ assert.deepEqual([p.r,p.j],[2,0],'Two taps complete two steps')
 }
 
 {
@@ -31,10 +33,10 @@ for(const type of ['solo','multi','special']){
  input(g,p,0)
  step(g,.025)
  const r=p.r
- assert.equal(input(g,p,1),true,'A new release immediately redirects the active hop')
+ assert.equal(input(g,p,1),true,'A new direction immediately redirects the active hop')
  assert.deepEqual([p.x,p.r,p.tx,p.tr],[0,r,1,0],'Redirect starts at the visible position')
  step(g,.08)
- assert.equal(input(g,p,1),true,'A late release continues directly into the next tile')
+ assert.equal(input(g,p,1),true,'A late input continues directly into the next tile')
  assert.equal(p.tx,2)
  step(g,.2)
  assert.deepEqual([p.x,p.r,p.j],[2,0,0],'Only the newest destination remains active')
@@ -93,7 +95,8 @@ assert.ok(tied.players.every(o=>o.place===1&&!o.death))
 for(let s=0;s<5;s++){
  const d=game(100,s,'daily',[player('A',s)])
  for(let r=0;r<80;r++)assert.deepEqual(lane(d,r),lane({...d,t:30},r))
- d.players[0].idle=9;step(d,.01)
+ while(cutoff(d)<-.02){step(d,.01);assert.ok(!d.players[0].death)}
+ step(d,.03)
  assert.equal(d.players[0].death,'Snatched!')
 }
 for(const type of ['multi','special'])for(const size of [3,5,10]){

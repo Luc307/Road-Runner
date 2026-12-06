@@ -26,7 +26,7 @@ function box(c:number,x:number,y:number,z:number,w:number,h:number,d:number){
  mesh.setColorAt(count++,colors.get(c)!)
 }
 const white=0xfffdf2,black=0x222035,gold=0xffcb22,red=0xff423a
-import {names,worlds,items,mod,cutoff,game,player,step,input,getLane,near,type Lane,type Game} from './game'
+import {names,worlds,mod,cutoff,game,player,step,input,getLane,near,type Lane,type Game} from './game'
 function mascot(s:number){
  const blue=0x2861dd,sky=0x60bcff,navy=0x283f9d,orange=0xffa21c
  const pair=(c:number,x:number,y:number,z:number,w:number,h:number,d:number)=>{
@@ -275,8 +275,10 @@ function render(){
  renderer.render(scene,camera)
 }
 function view(w:number,h:number,x:number,y:number,z:number,elevation=50){
- Object.assign(camera,{left:-w/2,right:w/2,top:h/2,bottom:-h/2})
- camera.updateProjectionMatrix()
+ if(camera.right!==w/2||camera.top!==h/2){
+  Object.assign(camera,{left:-w/2,right:w/2,top:h/2,bottom:-h/2})
+  camera.updateProjectionMatrix()
+ }
  camera.position.set(x+16,y+elevation,z+50);camera.lookAt(x,y,z)
 }
 function portrait(s:number,island:boolean){
@@ -316,7 +318,7 @@ let muted=get('mute'),skin=get('skin'),pick=skin,size=3
 const owned=(s:number)=>!s||!!get('owned'+s)
 const add=(k:string,v:number)=>save(k,get(k)+v)
 const cash=()=>get('coins')
-let page='profile',mode='menu',me=0,time=0,cam=0,cx=0,ended=0,paid=0,online=false
+let page='profile',mode='menu',me=0,time=0,cam=0,cx=0,followRow=0,followX=0,ended=0,paid=0,online=false
 function fresh(s:number,type='solo'){
  return game(Math.random()*2**32>>>0,s,type,[player(nickname,s)])
 }
@@ -327,17 +329,21 @@ const marks=['111110100001000','010111010','111111010','101010101','011110010']
 const labels=document.createElement('div')
 labels.id='labels';document.body.append(labels)
 const smooth=new Map<number,{x:number,r:number}>()
+const verticalPerRow=2500/(Math.hypot(16,50)*Math.hypot(16,50,50))
 function draw(dt:number){
  count=0
  const p=self(),menu=mode==='menu'||mode==='queue',multi=g.players.length>1
  const ratio=innerWidth/innerHeight
- const zoom=mode==='finish'?1-.23*Math.min(1,(time-ended)*3):g.t<0?.78+.22*Math.max(0,g.t+1):1
+ const zoom=g.t<0?.78+.22*Math.max(0,g.t+1):1
  const height=Math.min(24,Math.max(multi?12:9.7,(multi?10:7.5)/ratio),34/ratio)*zoom,width=height*ratio
  const watch=p.death&&!g.done&&g.t-p.at>1.3?g.players.find(o=>!o.death)||p:p
- const follow=1-Math.exp(-13*dt)
- cam+=(watch.r-cam)*follow;cx+=(watch.x-cx)*follow
- const offset=height*(menu?.16:.22)
- const tx=cx-offset*.32,tz=-cam-offset
+ const follow=1-Math.exp(-10*dt)
+ followRow+=(watch.r-followRow)*follow;followX+=(watch.x-followX)*follow
+ cam+=(followRow-cam)*follow;cx+=(followX-cx)*follow
+ const offset=height*(menu?.16:.22),tx=cx-offset*.32
+ // Match the cutoff to the bottom of the tilted camera at the runner's column.
+ const edgeCenter=cutoff(g)+height*.5/verticalPerRow-.32*(watch.x-tx)
+ const tz=-Math.max(cam+offset,menu?-Infinity:edgeCenter)
  view(width,height,tx,0,tz)
  camera.updateMatrixWorld()
  const bound=width*.5+height*.25+3
@@ -366,7 +372,7 @@ function draw(dt:number){
   v.x+=(o.x-v.x)*rate;v.r+=(o.r-v.r)*rate;smooth.set(i,v)
   const x=v.x,z=-v.r,dead=o.death,t=g.t-o.at+(g.done?time-ended:0)
   if(dead&&t>1.25&&multi)return
-  const eagle=dead==='Snatched!'||dead==='Left behind!',splash=dead==='Splash!',lift=eagle?Math.max(0,t-.4)*10:0
+  const eagle=dead==='Snatched!'||dead==='Left behind!',splash=dead==='Splash!',lift=eagle?Math.max(0,t)*10:0
   const k=getLane(g,Math.round(o.r)).kind
   const ground=k==='w'||k==='l'?.06:k==='r'?-.044:.013
   at(x,z,ground)
@@ -374,18 +380,8 @@ function draw(dt:number){
   if(multi&&!dead){
    const c=o.ice>Math.max(0,g.t)?0x57edff:o.shield>Math.max(0,g.t)?0x369dff:i===me?gold:0xef6357
    box(c,0,.012,0,.78,.016,.75)
-   if(o.shot>g.t&&g.t>0)for(let j=0;j<36;j++){
-    const a=j*Math.PI/18,d=(1-(o.shot-g.t)/.35)*3.2
-    box(gold,d*Math.sin(a),.32,d*Math.cos(a),.13,.13,.13)
-   }
    const pos=new T.Vector3(x,1.68,z).project(camera)
    tags+='<em style="left:'+(pos.x+1)*50+'%;top:'+(1-pos.y)*50+'%;color:'+(i===me?'#ffe449':'white')+'">'+(i===me?'YOU':o.name)+'</em>'
-  }
-  if(!dead&&o.idle>6){
-   const v=(o.idle-6)%1.55
-   at(x+1-v,z+4-v*6,.069)
-   box(0x554052,0,0,0,.48,.012,1)
-   box(0x554052,0,0,0,2.7,.011,.38)
   }
   if(!dead&&o.j){
    at(x,z,ground,Math.PI-o.d*Math.PI/2)
@@ -393,7 +389,7 @@ function draw(dt:number){
   }
   const hop=Math.sin(o.j*Math.PI)
   if(!splash&&lift<14){
-   at(x,z,ground+(dead?lift:hop*(o.s===4?.53:.35)),menu?1.22:Math.PI-o.d*Math.PI/2,dead&&!eagle?.13:o.j?.88+hop*.22:1+.023*Math.sin(time*5))
+   at(x,z,ground+(dead?lift:hop*(o.s===4?.53:.35)),menu?1.22:Math.PI-(g.type==='special'?0:o.d)*Math.PI/2,dead&&!eagle?.13:o.j?.88+hop*.22:1+.023*Math.sin(time*5))
    mascot(o.s)
   }
   if(dead&&!eagle&&t<.72){
@@ -401,7 +397,7 @@ function draw(dt:number){
    for(let j=0;j<22;j++)box(splash?0x9ceeff:j%4?white:gold,Math.cos(j*4)*t*2,t*(4+j%4)-10*t*t,Math.sin(j*4)*t*2,.1,.11,.1)
   }
   if(eagle&&lift<14){
-   at(x,z+Math.max(0,.4-t)*16,1+lift+Math.max(0,.4-t)*7)
+   at(x,z,1+lift)
    box(0x734936,0,0,0,.8,.55,1.3)
    for(const d of [-1,1])for(let j=0;j<5;j++)box(j>3?0x48322f:0x694130,d*(.5+j*.37),.26+j*.15*Math.sin(t*19),j*.04,.4,.22,.84-j*.053)
    box(white,0,.16,-.7,.65,.5,.61)
@@ -428,7 +424,6 @@ const art:Record<string,string>={
  heart:'.rrr.rrr./rfffrfffr/rwffffffr/rfffffffr/.rfffffr./..rfffr../...rfr.../....r....',
  shield:'ccccccccc/bwwcccccb/bwccccccb/bcccccccb/bcccccccb/.bcccccb./..bcccb../...bcb.../....b....',
  ice:'c...c...c/.c.ccc.c./..c.c.c../.c.cwc.c./cccwwwccc/.c.cwc.c./..c.c.c../.c.ccc.c./c...c...c',
- blast:'kkkkkkkkkkk/rrwrrrrrrry/ddddddddddo/.kkkkk...../.kk..k...../.kk.k....../kkk........',
  machine:'...rrrrrrr.../..ccccccccc../.cwwccccccwc./.cwcccyyccwc./.ccrrcoobbcc./.cyyddbbffcc./..oobbddrrc../..rrrrrrrrr../.rffrwwwrrfr./.rffrskwrrfr./.rffrrrrrrfr./.rrrkkkkkrrr./.dddkkkkkddd.'
 }
 const palette:Record<string,string>={k:'#202643',w:'#fffef0',s:'#9dafcb',r:'#fa454f',f:'#ff8190',d:'#bc3541',o:'#ef8b1c',y:'#ffdc32',b:'#2886df',c:'#65e3ff',g:'#ffc478'}
@@ -440,7 +435,6 @@ function btn(id:string,content:string,cls='',label='',disabled=false){
  return '<button '+(disabled?'disabled ':'')+'class="'+cls+'" data-id="'+id+'" '+(label?'aria-label="'+label+'"':'')+'>'+content+'</button>'
 }
 const tabs=['shop','profile','solo','multi','special'],titles=['Shop','Profile','Classic','Multiplayer','Special']
-const itemIcons=['blast','heart','shield','ice','special']
 const coins=(n:number)=>pix('coin')+' '+n.toLocaleString()
 const head=(i:number)=>'<img draggable="false" class="head" src="'+heads[i]+'" alt="">'
 const startButton=(id='start',t='PLAY')=>btn(id,icon('play')+t,'go')
@@ -493,8 +487,7 @@ function daily(){
  return '<div class="dailyhead">'+btn('solo','❮ Classic')+'<div>'+worlds[serverDay%5]+'<small>'+names[serverDay%5]+' · Resets 00:00 UTC</small></div>'+head(serverDay%5)+'</div><h3>Daily leaderboard '+btn('refresh','↻','plain','Refresh')+'</h3><div class="board">'+(!board?connection||'Connecting…':!board.length?'No scores yet. Set the first record!':board.map(e=>'<div class="'+(e.mine?'mine':'')+'">#'+e.pos+'　'+clean(e.name)+'<strong>'+e.score+'</strong></div>').join(''))+'</div><div class="bar">'+(own?'You · #'+own.pos+' · '+own.score:'Same course every attempt')+startButton('start','COMPETE')+'</div>'
 }
 function lobby(){
- const sp=page==='special'
- return '<div class="split">'+showcase(skin,false).replace(worlds[skin],'Arena · Desert Dash')+'<div class="rules"><h2>Last runner standing</h2><p>Keep up or get snatched. Empty seats fill with bots after 9 seconds.</p><div class="sizes">'+[3,5,10].map(n=>btn('size'+n,n+'',''+(n===size?'gold':''))).join('')+' players</div><p>Win +'+size*5+' coins · Lose up to 5</p>'+startButton('start','FIND MATCH')+'</div></div>'+(sp?'<h3>Power-ups</h3><div class="powers">'+items.map((n,i)=>'<div>'+pix(itemIcons[i])+n+'<small>'+['F / tap to blast nearby','Survive one hit','Protected 3s','Freeze rivals','Double hop up'][i]+'</small></div>').join('')+'</div>':'')
+ return '<div class="split">'+showcase(skin,false).replace(worlds[skin],'Arena · Desert Dash')+'<div class="rules"><h2>Last runner standing</h2><p>Keep up or get snatched. Empty seats fill with bots after 9 seconds.</p><div class="sizes">'+[3,5,10].map(n=>btn('size'+n,n+'',''+(n===size?'gold':''))).join('')+' players</div><p>Win +'+size*5+' coins · Lose up to 5</p>'+startButton('start','FIND MATCH')+'</div></div>'
 }
 function menu(){
  const index=tabs.indexOf(page==='daily'?'solo':page)
@@ -544,19 +537,19 @@ function connect(){
 }
 function go(tab:string){
  if(mode==='queue'||mode==='run'&&online)send('leave')
- dialog.close();mode='menu';page=tab;online=false;me=0;cam=cx=0;smooth.clear()
+ dialog.close();mode='menu';page=tab;online=false;me=0;cam=cx=followRow=followX=0;held.clear();smooth.clear()
  if(tab==='profile')pick=skin
  g=fresh(tab==='daily'?serverDay%5:['special','multi'].includes(tab)?0:skin)
  g.players[0].s=skin
  if(tab==='daily'||tab==='profile'){connect();send('board')}
  menu()
 }
-let prevCoins=0,prevItem=-10,prevAmmo=0,prevDeath='',hudText='',reward=0
+let prevCoins=0,prevItem=-10,prevDeath='',hudText='',reward=0
 function begin(net:boolean){
- mode='run';online=net;cam=0;cx=self().x;smooth.clear()
- prevCoins=prevAmmo=0;prevItem=-10;prevDeath=hudText=''
+ mode='run';online=net;cam=followRow=self().r;cx=followX=self().x;held.clear();smooth.clear()
+ prevCoins=0;prevItem=-10;prevDeath=hudText=''
  ui.className='play'
- ui.innerHTML='<header><strong id="score"></strong><div><span id="count"></span>'+btn('pause',icon('pause'),'square',net?'Leave match':'Pause')+'</div></header><div id="cue"></div><div id="status"></div>'+ (page==='special'?btn('fire',pix('blast'),'fire','Fire blaster'):'')
+ ui.innerHTML='<header><strong id="score"></strong><div><span id="count"></span>'+btn('pause',icon('pause'),'square',net?'Leave match':'Pause')+'</div></header><div id="cue"></div><div id="status"></div>'
 }
 function start(){
  dialog.close()
@@ -590,24 +583,20 @@ function hud(){
    const l=getLane(g,r)
    if(l.kind==='l'&&Math.abs(near(l,0,g.t))<36){tone(470,315,.24);lastAlarm=time;break}
   }
-  if(p.idle>6){tone(920,640,.14);lastAlarm=time}
  }
  if(p.coins>prevCoins||p.got>prevItem)tone(780,1580,.22)
- if(p.ammo<prevAmmo)tone(600,100,.24)
  if(p.death&&!prevDeath)tone(260,38,.45)
- prevCoins=p.coins;prevItem=p.got;prevAmmo=p.ammo;prevDeath=p.death
+ prevCoins=p.coins;prevItem=p.got;prevDeath=p.death
  const behind=multi&&p.r<cutoff(g)+3
- const cue=g.t<0?online?String(Math.ceil(-g.t)):'READY':g.t<.42?'GO!':p.death?'#'+p.place+' · Spectating':behind?'Keep up!':p.idle>6?'Hop now!':p.ice>g.t?'Frozen!':g.t-p.got<1?items[p.item]:''
- const status=multi?g.players.filter(o=>!o.death).length+' left '+(p.life?' ♥':'')+(p.shield>g.t&&g.t>0?' · Shield':'')+(p.boost>g.t&&g.t>0?' · Dash':''):''
- const stamp=[p.score,p.coins,cue,status,p.ammo].join('/')
+ const cue=g.t<0?online?String(Math.ceil(-g.t)):'READY':g.t<.42?'GO!':p.death?'#'+p.place+' · Spectating':behind?'Keep up!':p.ice>g.t?'Frozen!':g.t-p.got<1?'Vault!':''
+ const status=multi?g.players.filter(o=>!o.death).length+' left '+(p.shield>g.t&&g.t>0?' · Shield':''):''
+ const stamp=[p.score,p.coins,cue,status].join('/')
  if(stamp===hudText)return
  hudText=stamp
  ui.querySelector('#score')!.textContent=String(p.score)
  ui.querySelector('#count')!.innerHTML=coins(cash()+p.coins)
  ui.querySelector('#cue')!.textContent=cue
  ui.querySelector('#status')!.textContent=status
- const fire=ui.querySelector<HTMLButtonElement>('.fire')
- if(fire){fire.disabled=!p.ammo||!!p.death;fire.innerHTML=pix('blast')+' '+p.ammo}
 }
 function award(n:number){
  add('coins',n);tone(650,1450,.3);menu()
@@ -618,10 +607,9 @@ function action(k:string){
  if(tabs.includes(k)||k==='daily')return go(k)
  if(k==='leave')return go(page)
  if(k==='start')return start()
- if(k==='fire')return move(4)
  if(k==='refresh'){connect();send('board');return}
  if(k==='pause'){
-  if(!online){mode='pause';self().q=[]}
+  if(!online){mode='pause';held.clear()}
   modal('<h2>'+(online?'Leave match?':'Paused')+'</h2>'+(online?'<p>The game continues. Leaving forfeits this run.</p>':'')+sound()+' '+btn('leave','Leave')+' '+btn('close','Resume','gold'))
   return
  }
@@ -694,30 +682,58 @@ function move(d:number){
  if(!online&&g.t<0)g.t=0
  if(online)send('input',d)
  else input(g,self(),d)
- if(d!==4)tone(245+self().s*45,455,.068)
+ tone(245+self().s*45,455,.068)
 }
+const held=new Map<string,number>()
+let nextMove=0
 window.onkeydown=e=>{
  if(dialog.open){
   if(e.key==='Enter'&&dialog.querySelector('input'))action('save')
   else if(mode==='result'&&e.key===' '){e.preventDefault();action('start')}
   return
  }
- if(e.key==='Escape'||e.key==='p'){if(mode==='run')action('pause');else if(mode==='menu')go(page==='daily'?'solo':'profile');return}
- const d=['ArrowUp','ArrowRight','ArrowDown','ArrowLeft','w','d','s','a'].indexOf(e.key)
- if(d>=0){
-  if(mode==='menu'&&page==='profile'&&d%2)action(d%4===1?'next':'prev')
-  else if(mode==='run'||page==='solo'){e.preventDefault();move(d%4)}
+ const key=e.key.toLowerCase()
+ if(key==='escape'||key==='p'){
+  if(e.repeat)return
+  held.clear()
+  if(mode==='run')action('pause')
+  else if(mode==='menu')go(page==='daily'?'solo':'profile')
+  return
  }
- if(e.key==='f'&&mode==='run')move(4)
- if(e.key===' '&&!(e.target instanceof HTMLButtonElement)){e.preventDefault();move(0)}
+ const keys=['arrowup','arrowright','arrowdown','arrowleft','w','d','s','a']
+ const direction=key===' '&&!(e.target instanceof HTMLButtonElement)?0:keys.indexOf(key)
+ if(direction<0)return
+ if(mode==='menu'&&page==='profile'&&direction%2&&!e.repeat)action(direction%4===1?'next':'prev')
+ else if(mode==='run'||mode==='menu'&&page==='solo'){
+  e.preventDefault()
+  if(e.repeat)return
+  move(direction%4)
+  held.set(key,direction%4)
+  nextMove=time+.16
+ }
 }
-let px=0,py=0
-renderer.domElement.onpointerdown=e=>{px=e.clientX;py=e.clientY;renderer.domElement.setPointerCapture(e.pointerId)}
+window.onkeyup=e=>{held.delete(e.key.toLowerCase())}
+let pointer:{id:number,x:number,y:number}|undefined
+renderer.domElement.onpointerdown=e=>{
+ if(pointer||e.button!==0)return
+ pointer={id:e.pointerId,x:e.clientX,y:e.clientY}
+ renderer.domElement.setPointerCapture(e.pointerId)
+}
+function swipe(e:PointerEvent){
+ if(pointer?.id!==e.pointerId)return
+ const x=e.clientX-pointer.x,y=e.clientY-pointer.y
+ if(Math.max(Math.abs(x),Math.abs(y))<20)return
+ pointer=undefined
+ move(Math.abs(x)>Math.abs(y)?x>0?1:3:y>0?2:0)
+}
+renderer.domElement.onpointermove=swipe
 renderer.domElement.onpointerup=e=>{
- const a=e.clientX-px,b=e.clientY-py
- move(Math.max(Math.abs(a),Math.abs(b))<20?0:Math.abs(a)>Math.abs(b)?a>0?1:3:b>0?2:0)
+ if(pointer?.id!==e.pointerId)return
+ swipe(e)
+ if(pointer){pointer=undefined;move(0)}
 }
-window.onblur=()=>{if(mode==='run'&&!online)action('pause')}
+renderer.domElement.onlostpointercapture=e=>{if(pointer?.id===e.pointerId)pointer=undefined}
+window.onblur=()=>{held.clear();pointer=undefined;if(mode==='run'&&!online)action('pause')}
 let stamp=day()
 setInterval(()=>{
  if(page==='shop'&&mode==='menu'){
@@ -736,6 +752,11 @@ renderer.setAnimationLoop(now=>{
  time+=dt
  if(mode==='menu'||mode==='queue')g.t+=dt
  if(mode==='run'){
+  const direction=[...held.values()].at(-1)
+  if(direction!==undefined&&time>=nextMove){
+   move(direction)
+   nextMove=time+(g.type==='special'?.23:.1)
+  }
   if(!online){
    const steps=Math.ceil(dt*90)
    for(let i=0;i<steps;i++)step(g,dt/steps)
