@@ -11,6 +11,7 @@
     "preview": "vite preview --host 127.0.0.1 --strictPort",
     "typecheck": "tsc --noEmit",
     "build": "npm run typecheck && vite build",
+    "build:sites": "npm run build -- --mode sites",
     "package:portal": "npm run build && node scripts/package-portal.mjs",
     "offline": "npm run build && node scripts/offline.mjs",
     "start": "node scripts/serve.mjs",
