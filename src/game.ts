@@ -7,7 +7,7 @@ export function rng(seed:number){
  return ()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
 }
 export function player(name:string,s:number,x=0,bot=false){
- return {name,s,x,r:0,bot,d:0,j:0,landed:-10,tx:x,tr:0,score:0,coins:0,idle:0,death:'',at:0,vault:false,shield:0,ice:0,got:-10,think:0,place:0}
+ return {name,s,x,r:0,bot,d:0,j:0,landed:-10,fx:x,fr:0,tx:x,tr:0,score:0,coins:0,idle:0,death:'',at:0,vault:false,shield:0,ice:0,got:-10,think:0,place:0}
 }
 export function fillRace(players:Player[],size:number){
  while(players.length<size)players.push(player('Bot '+players.length,players.length%5,0,true))
@@ -84,12 +84,19 @@ export function hit(g:Game,p:Player,why:string){
  p.place=g.players.filter(o=>!o.death).length;p.death=why;p.at=g.t
 }
 export function input(g:Game,p:Player,d:number){
- if(g.done||p.death||p.j||p.ice>g.t||g.t<0)return
+ if(g.done||p.death||p.ice>g.t||g.t<0)return
  if(!Number.isInteger(d)||d<0||d>3)return
- const a=target(g,p,d)
- if(!a)return
- p.tx=a.x;p.tr=a.r;p.j=1;p.d=g.type==='special'?0:d;p.vault=a.vault
- if(p.vault)p.got=g.t
+ const continuing=p.j>0&&p.j<=.48&&!p.vault
+ const x=!p.j?p.x:continuing?p.tx:p.fx
+ const r=!p.j?p.r:continuing?p.tr:p.fr
+ const a=target(g,{x,r,score:p.score},d)
+ if(!a||p.j&&a.x===p.tx&&a.r===p.tr)return
+ if(continuing&&r>p.score){p.score=r;p.idle=0}
+ p.fx=x;p.fr=r;p.tx=a.x;p.tr=a.r
+ if(!p.j||continuing)p.j=1
+ p.d=g.type==='special'?0:d
+ if(a.vault&&!p.vault)p.got=g.t
+ p.vault=a.vault
  if(g.players.length>1)p.idle=0
  return true
 }
@@ -97,7 +104,7 @@ export function cutoff(g:Game){
  if(g.type==='special')return -Infinity
  return Math.max(g.t+Math.max(0,g.t-25)*.85-6,Math.max(...g.players.map(o=>o.score))-10)
 }
-function target(g:Game,p:Player,d:number){
+function target(g:Game,p:Pick<Player,'x'|'r'|'score'>,d:number){
  if(g.type==='special'){
   if(p.r>=finishRow)return null
   const vault=d!==2&&getLane(g,p.r).drops.has(p.x)

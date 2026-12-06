@@ -26,6 +26,20 @@ for(const type of ['solo','multi','special']){
  assert.deepEqual([p.r,p.j],[1,0],'Releases during a hop never replay')
 }
 
+{
+ const p=player('A',0),g=game(42,0,'solo',[p])
+ input(g,p,0)
+ step(g,.025)
+ const r=p.r
+ assert.equal(input(g,p,1),true,'A new release immediately redirects the active hop')
+ assert.deepEqual([p.x,p.r,p.tx,p.tr],[0,r,1,0],'Redirect starts at the visible position')
+ step(g,.08)
+ assert.equal(input(g,p,1),true,'A late release continues directly into the next tile')
+ assert.equal(p.tx,2)
+ step(g,.2)
+ assert.deepEqual([p.x,p.r,p.j],[2,0,0],'Only the newest destination remains active')
+}
+
 for(let s=0;s<5;s++){
  const p=player('A',s),g=game(42,0,'solo',[p])
  const road=getLane(g,2)

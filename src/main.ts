@@ -349,7 +349,7 @@ let g=fresh(skin)
 const self=()=>g.players[me]
 const labels=document.createElement('div')
 labels.id='labels';document.body.append(labels)
-const smooth=new Map<number,{x:number,r:number,facing:number,stance:number}>()
+const smooth=new Map<number,{x:number,r:number,facing:number,stance:number,lift:number}>()
 function groundHeight(g:Game,row:number){
  const k=getLane(g,row).kind
  return k==='w'||k==='l'?.06:k==='r'?-.044:.013
@@ -366,7 +366,7 @@ function draw(dt:number){
  const focus=watch.death?Math.min(1,age*4):0
  const zoom=1-focus*(capture?.42:.12)
  const height=Math.min(24,Math.max(multi?12:10, (multi?10:8.5)/ratio),34/ratio)*zoom,width=height*ratio
- const drift=menu||multi?0:Math.min(height*.19,watch.idle*.42)
+ const drift=menu||multi?0:Math.min(height*.19,Math.max(0,watch.idle-.6)*.42)
  const lead=watch.r+(watch.death?0:drift)
  cam+=(lead-cam)*(1-Math.exp(-(watch.death?14:8)*dt))
  cx+=(watch.x-cx)*(1-Math.exp(-9*dt))
@@ -397,12 +397,14 @@ function draw(dt:number){
  let tags=''
  g.players.forEach((o,i)=>{
   const facing=menu?1.22:Math.PI-o.d*Math.PI/2
-  const v=smooth.get(i)||{x:o.x,r:o.r,facing,stance:1}
+  const v=smooth.get(i)||{x:o.x,r:o.r,facing,stance:1,lift:0}
   const rate=online?1-Math.exp(-50*dt):1
   v.x+=(o.x-v.x)*rate;v.r+=(o.r-v.r)*rate;smooth.set(i,v)
   v.facing+=(mod(facing-v.facing+Math.PI,2*Math.PI)-Math.PI)*(1-Math.exp(-38*dt))
   const x=v.x,z=-v.r,dead=o.death,t=g.t-o.at+(g.done?time-ended:0)
-  const hop=Math.sin(o.j*Math.PI),jumpHeight=hop*(o.vault?2:.39)
+  const hop=Math.sin(o.j*Math.PI)
+  v.lift+=(hop*(o.vault?2:.39)-v.lift)*(1-Math.exp(-45*dt))
+  const jumpHeight=v.lift
   if(dead&&t>1.25&&multi)return
   const eagle=dead==='Snatched!'||dead==='Left behind!',splash=dead==='Splash!',lift=eagle?Math.max(0,t-.42)*3:0
   const flight=eagle?Math.max(0,t-.42)*19:0
@@ -790,7 +792,7 @@ function action(k:string){
 document.onclick=e=>{const b=(e.target as Element).closest('button');if(b&&!b.disabled)action(b.dataset.id!)}
 dialog.oncancel=e=>{e.preventDefault();if(!dialog.hasAttribute('data-ad'))action(['queue','result'].includes(mode)?'leave':'close')}
 function startPress(next:NonNullable<typeof press>){
- if(press||dialog.open)return false
+ if(dialog.open)return false
  if(mode==='menu'&&page==='solo')start()
  if(mode!=='run'||self().death)return false
  activate()
@@ -799,7 +801,7 @@ function startPress(next:NonNullable<typeof press>){
 }
 function release(d:number){
  press=undefined
- if(mode!=='run'||dialog.open||self().death||self().j||self().ice>Math.max(0,g.t))return
+ if(mode!=='run'||dialog.open||self().death||self().ice>Math.max(0,g.t))return
  if(g.type==='solo'&&g.t<0){g.t=0;ui.querySelector('.intro')?.remove()}
  if(g.t>=0&&(online?send('input',d):input(g,self(),d)))tone(245+self().s*45,455,.068)
 }
