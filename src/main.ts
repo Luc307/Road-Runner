@@ -1,5 +1,5 @@
 import * as T from 'three'
-import '@fontsource/press-start-2p/latin-400.css'
+import '@fontsource-variable/pixelify-sans'
 import './style.css'
 
 const renderer=new T.WebGLRenderer({antialias:true,alpha:true})
@@ -26,7 +26,6 @@ function box(c:number,x:number,y:number,z:number,w:number,h:number,d:number){
  mesh.setColorAt(count++,colors.get(c)!)
 }
 const white=0xfffdf2,black=0x222035,gold=0xffcb22,red=0xff423a
-import '@fontsource/lilita-one/latin-400.css'
 import {names,worlds,finishRow,raceLimit,mod,cutoff,game,player,fillRace,step,input,getLane,near,type Lane,type Game} from './game'
 
 const botsOnly=import.meta.env.MODE==='sites'
