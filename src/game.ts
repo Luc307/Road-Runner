@@ -1,5 +1,5 @@
-export const names=['Road Runner','Duck','Zebra','Among Us','Astronaut']
-export const worlds=['Desert Dash','Willow Creek','Wild Savanna','The Skeld','Lunar Outpost']
+export const names=['Road Runner','Duck','Zebra','Mouflon','Astronaut']
+export const worlds=['Desert Dash','City Park','Wild Savanna','Alpine Peaks','Lunar Outpost']
 export const finishRow=60, raceLimit=35
 const runnerHalfWidth=.09,runnerHalfDepth=.08
 export const mod=(x:number,n:number)=>((x%n)+n)%n
@@ -23,29 +23,51 @@ export function game(seed:number,theme:number,type:string,players:Player[]){
  return {seed,theme,type,players,t:0,edge:-8,taken:{} as Record<string,boolean>,done:false}
 }
 export type Game=ReturnType<typeof game>
+// Weighted crossings, longest starting stretch and scenery density by world.
+const terrain=[
+ {mix:'rrrrrrwl',length:3,density:.14},
+ {mix:'rrwwwwwl',length:2,density:.24},
+ {mix:'rrrrwwwl',length:2,density:.16},
+ {mix:'rrwwwlll',length:2,density:.31},
+ {mix:'rrrwwllll',length:3,density:.2},
+]
+function crossing(seed:number,theme:number,row:number){
+ // Replay at most twelve rows, independent of simulation time and cache order.
+ const start=row-mod(row-2,12),world=terrain[theme]
+ const random=rng(seed^Math.imul(start,0x27d4eb2d))
+ const level=Math.min(1,start/120)
+ for(let i=start;i<start+11;){
+  const kind=world.mix[Math.floor(random()*world.mix.length)]
+  const max=kind==='l'?1+level:world.length+2*level
+  i=Math.min(start+11,i+1+Math.floor(random()*max))
+  if(row<i)return kind
+  i+=1+Math.floor(random()*(3-level))
+  if(row<i)return 'g'
+ }
+ return 'g'
+}
 export function lane(g:Game,r:number){
  const special=g.type==='special'
- const n=rng(Math.imul(r+438,0x45d9f3b)^g.seed)
+ const seed=special?g.seed:Math.imul(g.seed,0x45d9f3b)^Math.imul(g.theme,0x9e3779b9)
+ const n=rng(Math.imul(r+438,0x45d9f3b)^seed)
  const int=(v:number)=>Math.floor(n()*v)
- // Each section ends on safe ground. Hash by section so peers can seek independently.
- const mix=[
-  ['rrrrrg','rrgrrg','rrrglg','rrgwwg','grrrrg','llgrrg'],
-  ['rrrggg','wwgwwg','rrgwwg','wwwgrg','llgrrg','rrrrgg'],
-  ['rrgggg','rgrgrg','ggwwwg','rrrrgg','rggllg'],
-  ['llgllg','rglgrg','lgrrrg','wwgllg','grgrrg'],
-  ['wwwggg','wgwgwg','wwgrrg','llgwwg','rrglgg']
- ][g.theme]
- const section=Math.floor((r-2)/6)
- const group=rng(Math.imul(section+1,0x27d4eb2d)^Math.imul(g.seed,0x45d9f3b))()
- const kind=r<2?'g':special?(r<finishRow&&[3,7,8,11].includes(r%12)?'r':'g'):mix[Math.floor(group*mix.length)][(r-2)%6]
+ const level=Math.max(0,Math.min(1,r/120))
+ const kind=r<2?'g':special?(r<finishRow&&[3,7,8,11].includes(r%12)?'r':'g'):crossing(seed,g.theme,r)
  const truck=kind==='r'&&r>4&&n()<.24
- const speed=(r%2?1:-1)*(kind==='w'?1+n()*.6:kind==='l'?32:1.8+n()*1.5+Math.min(1,r*.012))
- const gap=kind==='l'?215:kind==='w'?4.4+n()*1.3:6.6+n()*2+(truck?2:0)
+ const direction=special?(r%2?1:-1):n()<.5?1:-1
+ const speed=direction*(kind==='w'?1+n()*.6+.45*level:kind==='l'?55+6*n()+7*level:1.8+n()*1.5+(special?Math.min(1,r*.012):1.4*level))
+ const gap=kind==='l'?Math.abs(speed)*(5-level+n()*2):kind==='w'?4.4+n()+.5*level:6.6+n()*2+(truck?2:0)
  const blocks=new Map<number,number>()
- const path=(i:number)=>Math.round(4*Math.sin(i*.19+g.seed))
+ // Interpolate seeded waypoints at most twelve tiles apart over twelve rows.
+ const waypoint=(i:number)=>Math.floor(13*rng(seed^Math.imul(i,0x85ebca6b))())-6
+ const path=(i:number)=>{
+  const section=Math.floor(i/12),t=mod(i,12)
+  return Math.round((waypoint(section)*(12-t)+waypoint(section+1)*t)/12)
+ }
+ const entry=path(r-1),exit=path(r)
  if(kind==='g')for(let i=-28;i<=28;i++){
-  if(Math.abs(i)<=8&&(r>=-2&&r<=1||i===path(r)||i===path(r-1)))continue
-  if(n()<(Math.abs(i)>8?.74:special?0:[.19,.29,.16,.24,.22][g.theme])||Math.abs(i)===9)blocks.set(i,int(6))
+  if(Math.abs(i)<=8&&(r>=-2&&r<=1||i===entry||i===exit))continue
+  if(n()<(Math.abs(i)>8?.74:special?0:terrain[g.theme].density+.06*level)||Math.abs(i)===9)blocks.set(i,int(10))
  }
  const coin=special?Infinity:r===1?2:r>2&&kind!=='w'&&n()<.44?int(15)-7:Infinity
  blocks.delete(coin)
@@ -198,5 +220,12 @@ export function step(g:Game,dt:number){
   return
  }
  if(!alive.length||multi&&alive.length===1){g.done=true;if(alive.length)alive[0].place=1}
+}
+
+// Time until the front reaches the playable strip, in either direction.
+export function crossingLamp(l:Lane,t:number){
+ const remaining=mod(-8.5-8.95-Math.sign(l.speed)*near(l,0,t),l.gap)/Math.abs(l.speed)
+ const flash=Math.floor((1.4-remaining)*5+1e-9)
+ return flash>=0&&flash<6?flash%2:-1
 }
 

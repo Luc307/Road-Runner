@@ -43,7 +43,7 @@ small{display:block;font-size:.78rem}
 .world0{--sky:#61cef9;--haze:#ffe3a3;--hill:#e88352}
 .world1{--sky:#68dacc;--haze:#c5f5ab;--hill:#76ac43}
 .world2{--sky:#ffb750;--haze:#ffe199;--hill:#c38738}
-.world3{--sky:#6354ae;--haze:#b090ef;--hill:#474779}
+.world3{--sky:#58a9db;--haze:#e0f7ff;--hill:#7295ac}
 .world4{--sky:#354d91;--haze:#97a9e3;--hill:#656795}
 .showcase,.card{background:linear-gradient(var(--sky) 18%,var(--haze) 87%);position:relative;border:var(--stroke);overflow:hidden;border-radius:6px}
 .showcase{min-height:14rem;color:var(--hill)}

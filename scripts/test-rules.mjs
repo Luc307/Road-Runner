@@ -121,7 +121,30 @@ for(let theme=0;theme<5;theme++){
   const g=game(seed,theme,'solo',[])
   openings.add(Array.from({length:12},(_,r)=>lane(g,r).kind).join(''))
  }
- assert.ok(openings.size>4)
+ assert.ok(openings.size>=20,'Nearby seeds should generate varied opening stretches')
+ const props=new Set(),roads=[[],[]]
+ for(let seed=0;seed<12;seed++){
+  const g=game(seed,theme,'solo',[])
+  let reachable=new Set([0]),streak=0
+  for(let r=0;r<180;r++){
+   const l=lane(g,r)
+   for(const prop of l.blocks.values())props.add(prop)
+   streak=l.kind==='g'?0:streak+1
+   assert.ok(streak<=5,'Players get regular safe ground')
+   if(l.kind==='l'){
+    assert.ok(Math.abs(l.speed)>=55&&Math.abs(l.speed)<=68)
+    assert.ok(l.gap>=4*Math.abs(l.speed))
+   }
+   if(l.kind==='r'&&(r<30||r>=120))roads[Number(r>=120)].push(Math.abs(l.speed))
+   reachable=new Set([...reachable].filter(x=>!l.blocks.has(x)))
+   for(const x of reachable)for(const y of [x-1,x+1])
+    if(Math.abs(y)<=8&&!l.blocks.has(y))reachable.add(y)
+   assert.ok(reachable.size,'Static scenery must leave a connected route')
+  }
+ }
+ assert.deepEqual([...props].sort(),Array.from({length:10},(_,i)=>i))
+ const [early,late]=roads.map(values=>values.reduce((sum,v)=>sum+v,0)/values.length)
+ assert.ok(late>early+.6,'Traffic grows faster with distance')
 }
 for(const kind of ['w','l']){
  const p=player('A',0),g=game(123,0,'solo',[p])
@@ -133,5 +156,15 @@ for(const kind of ['w','l']){
  step(g,.01)
  if(kind==='w'){assert.ok(p.x!==0&&!p.death);l.offset=2.5;step(g,.01)}
  assert.equal(p.death,kind==='w'?'Splash!':'Splat!')
+}
+import {crossingLamp} from '../src/game.ts'
+for(const speed of [-60,60]){
+ const l={gap:300,offset:-Math.sign(speed)*(8.5+8.95),speed}
+ for(const entry of [0,5,10]){
+  assert.equal(crossingLamp(l,entry-1.5),-1)
+  assert.notEqual(crossingLamp(l,entry-.41),crossingLamp(l,entry-.21))
+  assert.ok(crossingLamp(l,entry-.201)>=0)
+  for(const t of [-.2,-.1,0,.4])assert.equal(crossingLamp(l,entry+t),-1)
+ }
 }
 console.log('Rules passed')
