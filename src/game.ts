@@ -108,11 +108,13 @@ function target(g:Game,p:Player,d:number){
  if(l.kind!=='w')x=Math.round(x)
  return r>=Math.max(-1,p.score-5)&&Math.abs(x)<=8.45&&!l.blocks.has(x)?{x,r,vault:false}:null
 }
-const hopDuration=(g:Game,vault:boolean)=>g.type==='special'?(vault?.48:.32):.14
+const hopDuration=(g:Game,vault:boolean)=>g.type==='special'?(vault?.48:.32):.132
+const hopRemaining=(timeLeft:number)=>timeLeft*(.4+.6*timeLeft)
 function safeHop(g:Game,p:Player,a:NonNullable<ReturnType<typeof target>>,t:number){
  const duration=hopDuration(g,a.vault)
- for(let progress=.125;progress<=1;progress+=.125){
-  if(danger(g,p.x+(a.x-p.x)*progress,p.r+(a.r-p.r)*progress,t+duration*progress,progress<1,a.vault))return false
+ for(let elapsed=.125;elapsed<=1;elapsed+=.125){
+  const progress=1-hopRemaining(1-elapsed)
+  if(danger(g,p.x+(a.x-p.x)*progress,p.r+(a.r-p.r)*progress,t+duration*elapsed,elapsed<1,a.vault))return false
  }
  const landing=getLane(g,a.r),drift=landing.kind==='w'?landing.speed*.08:0
  return !danger(g,a.x+drift,a.r,t+duration+.08)
@@ -152,8 +154,9 @@ export function step(g:Game,dt:number){
   p.idle+=dt
   if(p.bot&&!p.j&&p.ice<=g.t&&g.t>=p.think)botMove(g,p)
   if(p.j){
-   const delta=Math.min(p.j,dt/hopDuration(g,p.vault))
-   p.x+=(p.tx-p.x)*delta/p.j;p.r+=(p.tr-p.r)*delta/p.j;p.j-=delta
+   const next=Math.max(0,p.j-dt/hopDuration(g,p.vault))
+   const progress=1-hopRemaining(next)/hopRemaining(p.j)
+   p.x+=(p.tx-p.x)*progress;p.r+=(p.tr-p.r)*progress;p.j=next
    if(!p.j){p.x=p.tx;p.r=p.tr;p.vault=false;p.landed=g.t;if(p.r>p.score){p.score=p.r;p.idle=0}}
   }else if(getLane(g,p.r).kind==='w')p.x+=getLane(g,p.r).speed*dt
   const why=danger(g,p.x,p.r,g.t,!!p.j,p.vault)

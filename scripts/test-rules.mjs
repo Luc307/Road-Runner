@@ -1,6 +1,19 @@
 import assert from 'node:assert/strict'
 import {game,player,step,getLane,lane,input,hit} from '../src/game.ts'
 
+{
+ const p=player('A',0),g=game(42,0,'solo',[p])
+ input(g,p,0)
+ step(g,.03)
+ assert.ok(p.r>.23,'The hop moves promptly after release')
+ step(g,.08)
+ const beforeLanding=p.r
+ step(g,.025)
+ assert.equal(p.r,1)
+ assert.ok(1-beforeLanding<.16,'The hop slows before landing')
+ assert.equal(p.j,0)
+}
+
 for(const type of ['solo','multi','special']){
  const p=player('A',0),g=game(42,0,type,[p])
  step(g,.1)

@@ -350,7 +350,11 @@ let g=fresh(skin)
 const self=()=>g.players[me]
 const labels=document.createElement('div')
 labels.id='labels';document.body.append(labels)
-const smooth=new Map<number,{x:number,r:number}>()
+const smooth=new Map<number,{x:number,r:number,facing:number,stance:number}>()
+function groundHeight(g:Game,row:number){
+ const k=getLane(g,row).kind
+ return k==='w'||k==='l'?.06:k==='r'?-.044:.013
+}
 function draw(dt:number){
  count=0
  const p=self(),menu=mode==='menu'||mode==='queue',multi=g.players.length>1
@@ -364,9 +368,9 @@ function draw(dt:number){
  const zoom=1-focus*(capture?.42:.12)
  const height=Math.min(24,Math.max(multi?12:10, (multi?10:8.5)/ratio),34/ratio)*zoom,width=height*ratio
  const drift=menu||multi?0:Math.min(height*.19,watch.idle*.42)
- const lead=Math.min(watch.score+drift,watch.r+height*.24)
- cam+=((menu||multi||watch.death?watch.r:lead)-cam)*(1-Math.exp(-(watch.death?14:5)*dt))
- cx+=(watch.x-cx)*(1-Math.exp(-6*dt))
+ const lead=watch.r+(watch.death?0:drift)
+ cam+=(lead-cam)*(1-Math.exp(-(watch.death?14:8)*dt))
+ cx+=(watch.x-cx)*(1-Math.exp(-9*dt))
  const offset=height*(menu?.16:.19-focus*.11)
  const tx=cx-offset*.32,tz=-cam-offset
  view(width,height,tx,0,tz)
@@ -393,16 +397,19 @@ function draw(dt:number){
  }
  let tags=''
  g.players.forEach((o,i)=>{
-  const v=smooth.get(i)||{x:o.x,r:o.r}
-  const rate=online?1-Math.exp(-38*dt):1
+  const facing=menu?1.22:Math.PI-o.d*Math.PI/2
+  const v=smooth.get(i)||{x:o.x,r:o.r,facing,stance:1}
+  const rate=online?1-Math.exp(-50*dt):1
   v.x+=(o.x-v.x)*rate;v.r+=(o.r-v.r)*rate;smooth.set(i,v)
+  v.facing+=(mod(facing-v.facing+Math.PI,2*Math.PI)-Math.PI)*(1-Math.exp(-38*dt))
   const x=v.x,z=-v.r,dead=o.death,t=g.t-o.at+(g.done?time-ended:0)
   const hop=Math.sin(o.j*Math.PI),jumpHeight=hop*(o.vault?2:.39)
   if(dead&&t>1.25&&multi)return
   const eagle=dead==='Snatched!'||dead==='Left behind!',splash=dead==='Splash!',lift=eagle?Math.max(0,t-.42)*3:0
   const flight=eagle?Math.max(0,t-.42)*19:0
   const k=getLane(g,Math.round(o.r)).kind
-  const ground=k==='w'||k==='l'?.06:k==='r'?-.044:.013
+  const row=Math.floor(v.r),floor=groundHeight(g,row)
+  const ground=floor+(groundHeight(g,row+1)-floor)*(v.r-row)
   at(x,z+flight,ground)
   box(k==='g'?[0xc9874f,0x77983d,0xb29341,0x465471,0x8985a7][g.theme]:k==='w'?0x684436:0x353848,.19,0,.03,.83,.008,.46)
   if(multi&&!dead){
@@ -419,13 +426,15 @@ function draw(dt:number){
    box(0x554052,0,0,0,2.7,.011,.38)
   }
   if(!dead&&o.j){
-   at(x,z,ground,Math.PI-o.d*Math.PI/2)
+   at(x,z,ground,v.facing)
    for(const d of [-1,1])box(g.theme>=3?0x81faff:0xffebc5,d*.17,.06+(1-o.j)*.12,-.67+o.j*.33,.08,.07,.09)
   }
   if(!splash&&lift<14){
    const squash=i===me?charge*.23:0
-   const stance=1+.018*Math.sin(time*5)-Math.max(squash,.12*Math.max(0,1-(g.t-o.landed)/.09))
-   at(x,z+flight,ground+(dead?lift:jumpHeight),menu?1.22:Math.PI-o.d*Math.PI/2,dead&&!eagle?.13:o.j?.84+hop*.25:stance,mascotSize[o.s])
+   const landing=.12*Math.max(0,1-(g.t-o.landed)/.075)
+   const stance=o.j?.91+hop*.17-squash*o.j:1+.018*Math.sin(time*5)-Math.max(squash,landing)
+   v.stance+=(stance-v.stance)*(1-Math.exp(-55*dt))
+   at(x,z+flight,ground+(dead?lift:jumpHeight),v.facing,dead&&!eagle?.13:v.stance,mascotSize[o.s])
    mascot(o.s)
   }
   if(dead&&!eagle&&t<.72){
