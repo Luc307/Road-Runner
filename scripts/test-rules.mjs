@@ -64,6 +64,15 @@ for(let s=0;s<5;s++){
  step(g,1/90)
  assert.ok(!p.j||p.tr!==2,'Bot avoids traffic crossing its path before landing')
 }
+for(const type of ['multi','special']){
+ const p=player('Bot',0,0,true),g=game(42,0,type,[p])
+ step(g,1/90)
+ assert.equal(p.tr,1)
+ while(p.j)step(g,1/90)
+ assert.ok(p.think-g.t>=.12,'Bots pause to react after a safe landing')
+ for(let i=0;i<9;i++)step(g,1/90)
+ assert.equal(p.j,0,'Bots do not hop again immediately')
+}
 const p=player('A',0),b=player('B',1,2)
 const g=game(42,0,'special',[p,b])
 for(let r=0;r<=60;r++)assert.equal(lane(g,r).drops.size,r%12===6?4:0)

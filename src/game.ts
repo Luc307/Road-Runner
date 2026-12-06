@@ -10,7 +10,11 @@ export function player(name:string,s:number,x=0,bot=false){
  return {name,s,x,r:0,bot,d:0,j:0,landed:-10,fx:x,fr:0,tx:x,tr:0,score:0,coins:0,idle:0,death:'',at:0,vault:false,shield:0,ice:0,got:-10,think:0,place:0}
 }
 export function fillRace(players:Player[],size:number){
- while(players.length<size)players.push(player('Bot '+players.length,players.length%5,0,true))
+ while(players.length<size){
+  const bot=player('Bot '+players.length,players.length%5,0,true)
+  bot.think=.12+Math.random()*.32
+  players.push(bot)
+ }
  players.forEach((p,i)=>{p.x=i%2?Math.ceil(i/2):-i/2})
  return players
 }
@@ -136,6 +140,7 @@ function botMove(g:Game,p:Player){
  const waitingIsSafe=[.08,.16,.24].every(delay=>
   !danger(g,p.x+(lane.kind==='w'?lane.speed*delay:0),p.r,g.t+delay))
  let best=-Infinity,move=-1
+ let landing:NonNullable<ReturnType<typeof target>>|undefined
  for(const d of directions){
   const a=target(g,p,d)
   if(!a||!safeHop(g,p,a,g.t))continue
@@ -144,11 +149,17 @@ function botMove(g:Game,p:Player){
   const advances=(race&&a.r>=finishRow)||(ahead&&safeHop(g,next,ahead,g.t+hopDuration(g,a.vault)+.025))
   if(waitingIsSafe&&(d===2||!race&&d!==0&&forward&&!advances))continue
   const heading=d===p.d?.12:0
-  const score=(a.r-p.r)*4-padDistance(a.x)*.85-Math.abs(a.x)*.04+heading+(advances?2:ahead?.4:0)
-  if(score>best){best=score;move=d}
+  const score=(a.r-p.r)*4-padDistance(a.x)*.85-Math.abs(a.x)*.04+heading+(advances?1.2:0)+Math.random()*.5
+  if(score>best){best=score;move=d;landing=a}
  }
- p.think=g.t+(move<0?.035:lane.kind==='g'?.14+Math.random()*.07:.14)
- if(move>=0)input(g,p,move)
+ if(!landing){
+  p.think=g.t+.08+Math.random()*.09
+  return
+ }
+ const safeGround=getLane(g,landing.r).kind==='g'
+ const reaction=safeGround?(race?.15:.19)+Math.random()*.16:.035+Math.random()*.045
+ p.think=g.t+hopDuration(g,landing.vault)+reaction
+ input(g,p,move)
 }
 export function step(g:Game,dt:number){
  if(g.done)return

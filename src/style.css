@@ -1,6 +1,6 @@
 *{box-sizing:border-box}
 :root{--ink:#202743;--blue:#139ee7;--gold:#ffce32;--paper:#fffcf1;--stroke:3px solid var(--ink);font-size:clamp(15px,min(2.35vh,2vw),22px)}
-body{margin:0;overflow:hidden;font-family:'Pixelify Sans Variable',sans-serif;color:var(--ink);user-select:none;background:#ffc679}
+body{margin:0;overflow:hidden;font-family:system-ui,sans-serif;font-weight:600;color:var(--ink);user-select:none;background:#ffc679}
 canvas{display:block;touch-action:none}
 main,#labels{position:fixed;inset:0;pointer-events:none}
 main{z-index:1}
@@ -11,7 +11,7 @@ header>div,.bar,.sizes,.dailyhead{display:flex;align-items:center;gap:.65rem}
 h1,h2,h3,p{margin:0}
 h1,.play,#labels,.caption,nav span,.card span,.go,.result{color:white;text-shadow:2px 2px var(--ink),-2px -2px var(--ink),2px -2px var(--ink),-2px 2px var(--ink),0 4px var(--ink)}
 h1{position:absolute;left:50%;transform:translateX(-50%);text-transform:uppercase;font-size:1.5rem;text-shadow:3px 3px var(--ink),-3px -3px var(--ink),3px -3px var(--ink),-3px 3px var(--ink),0 6px var(--ink)}
-b,strong,h2,h3{font-weight:400}
+b,strong,h2,h3{font-weight:700}
 button,input,select,textarea{font:inherit;color:inherit}
 button{pointer-events:auto;touch-action:manipulation;cursor:pointer;background:var(--blue);color:white;border:var(--stroke);box-shadow:inset 0 3px #ffffff69,inset 0 -4px #17285444,0 3px var(--ink);border-radius:5px;display:inline-flex;justify-content:center;align-items:center;gap:.36rem;padding:.48rem .84rem;min-height:2.25rem;transition:transform .1s,filter .1s}
 button:disabled{cursor:default;background:#d6deeb!important;color:#53617f;border-color:#97a5bd;box-shadow:inset 0 -3px #b5c3d7}
@@ -140,12 +140,12 @@ dialog::backdrop{background:#131c426a}input{padding:.5rem;max-width:70vw}
 .name>div{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media(max-width:700px){.wallet{max-width:5.5rem;font-size:.9rem}.wallet .pix{width:1.1rem}}
 
-.records{position:absolute;top:.38rem;left:50%;transform:translateX(-50%);white-space:nowrap;background:#fff;color:#172344;padding:.45rem;font:.55rem "Press Start 2P";box-shadow:0 3px #236191;z-index:1}
+.records{position:absolute;top:.38rem;left:50%;transform:translateX(-50%);white-space:nowrap;background:#fff;color:#172344;padding:.45rem;font-size:.875rem;box-shadow:0 3px #236191;z-index:1}
 .showcase,.card{border-color:white;animation:deal .23s ease-out}
 @keyframes deal{from{opacity:.5;transform:translateY(6px)}}
 .play header{align-items:flex-start;padding-top:max(1rem,env(safe-area-inset-top))}
 .play header>div{flex-direction:column;align-items:flex-end}
-.play header strong,#count{font:clamp(1.15rem,3.5vh,2rem) "Press Start 2P";-webkit-text-stroke:5px #151526;paint-order:stroke}
+.play header strong,#count{font-size:clamp(1.15rem,3.5vh,2rem);font-weight:700;-webkit-text-stroke:5px #151526;paint-order:stroke}
 .intro{position:absolute;inset:0;display:grid;place-items:center;background:#62c5e7;pointer-events:none;animation:wipe .61s ease-in forwards}
 .intro .logo{width:min(78vw,24rem)}
 @keyframes wipe{40%{background:#62c5e7}75%{background:transparent;transform:none}100%{background:transparent;transform:translateX(-100%);visibility:hidden}}
@@ -154,10 +154,10 @@ dialog:has(.result)::backdrop{background:transparent}
 @media(prefers-reduced-motion:reduce){.intro{display:none}.card,.showcase,dialog:has(.result){animation:none}}
 /* Arcade menus */
 .menu:not(.solo){background:radial-gradient(#b8eaff18 1.3px,transparent 1.5px) 0 0/18px 18px,radial-gradient(ellipse at 50% 20%,#278ce8,#164ba8 78%)}
-.logo,.solo .logo{position:static;transform:skew(-10deg);width:auto;color:white;font:clamp(10px,1.25vw,22px)/1.2 'Press Start 2P';letter-spacing:-.08em;filter:drop-shadow(2px 3px #0b285d)}
+.logo,.solo .logo{position:static;transform:skew(-10deg);width:auto;color:white;font-size:clamp(15px,1.7vw,24px);line-height:1;font-weight:700;filter:drop-shadow(2px 3px #0b285d)}
 .logo em{font-style:normal;color:#ffdb47}.logo:before{content:'';display:inline-block;width:1.7em;height:.8em;background:repeating-linear-gradient(white 0 20%,transparent 20% 40%)}
 .menu header,.menu.solo header{justify-content:space-between;min-height:0;background:#0b306bc9;border-bottom:2px solid #8cd9ff55;padding:.72rem 3vw}
-.menu h1,.menu.solo h1{left:50%;transform:translateX(-50%);font-size:clamp(10px,1.5vw,24px);text-shadow:0 3px #102953}
+.menu h1,.menu.solo h1{left:50%;transform:translateX(-50%);font-size:clamp(13px,1.65vw,24px);text-shadow:0 3px #102953}
 .menu .wallet,.menu .square{background:#102958;color:white;border:1px solid #76affb80;border-radius:2rem;box-shadow:none}
 .menu nav{grid-template-columns:repeat(4,1fr);width:100%;padding: .38rem max(1%,calc((100vw - 45rem)/2)) max(.4rem,env(safe-area-inset-bottom));margin:0;background:#102e65;border:0;border-top:2px solid #6096d7;border-radius:0}
 .menu nav button{margin:0;background:transparent;box-shadow:none;flex-direction:row;gap:.55rem;padding:.42rem 0;border-radius:.55rem}
@@ -165,11 +165,11 @@ dialog:has(.result)::backdrop{background:transparent}
 .menu nav button .pix{width:1.65rem;height:1.65rem}
 .shop article{margin:0;width:min(60rem,100%);padding:.55rem 0 2rem;color:white;background:none;border:none;box-shadow:none;animation:none}
 .shop h3{color:white;border-top:1px solid #bde6ff55;padding-top:1rem;margin:1.3rem 0 .65rem;font-size:1.3rem}
-.shop h3 small,.odds{font:600 .76rem/1.5 system-ui;color:#dcf1ff}
+.shop h3 small,.odds{font-size:.9rem;line-height:1.5;font-weight:600;color:#dcf1ff}
 .prize{text-align:center}
 .prize h2,.detail h2{font-size:1.85rem;text-shadow:0 3px #123773}
 .prize h2:before,.prize h2:after{content:'✦';color:#ffda52;margin:0 .6rem;font-size:1.2rem}
-.reel{position:relative;overflow:hidden;margin:.7rem 0 1rem;background:linear-gradient(#0c2459,#143f85);border:3px solid #79c7ff;border-radius:1rem;box-shadow:0 5px #103572,inset 0 0 0 4px #2358a3;padding:1.3rem 0}
+.reel{position:relative;overflow:hidden;contain:paint;margin:.7rem 0 1rem;background:linear-gradient(#0c2459,#143f85);border:3px solid #79c7ff;border-radius:1rem;box-shadow:0 5px #103572,inset 0 0 0 4px #2358a3;padding:1.3rem 0}
 .reel:before,.reel:after{content:'';position:absolute;z-index:2;left:50%;transform:translateX(-50%);top:0;border:1rem solid transparent;border-top:1.55rem solid #ffdc46;filter:drop-shadow(0 3px #6a420c)}
 .reel:after{top:auto;bottom:0;transform:translateX(-50%) rotate(180deg)}
 .track{position:relative;left:50%;display:flex;width:max-content;transform:translateX(-50%)}
@@ -181,7 +181,7 @@ dialog:has(.result)::backdrop{background:transparent}
 .foil:before{content:'✦';position:absolute;top:34%;left:11%;font-size:11cqw;color:white;text-shadow:65cqw 19cqw white,54cqw -11cqw var(--light),8cqw 39cqw var(--light);animation:glint 3s ease-in-out infinite alternate}
 .foil b{position:absolute;top:5%;left:5%;background:#fff;color:#162b50;border:2px solid;border-radius:5px;padding:2% 5%;font-size:9cqw;box-shadow:0 2px #14264966}
 .foil .head{position:absolute;width:82%;height:62%;object-fit:contain;left:9%;top:21%;filter:drop-shadow(2px 5px #19284a45)}
-.foil span{position:absolute;bottom:6%;left:50%;transform:translateX(-50%);color:white;background:#142449db;padding:3% 6%;border-radius:4px;text-transform:uppercase;font:5cqw 'Press Start 2P'}
+.foil span{position:absolute;bottom:6%;left:50%;transform:translateX(-50%);color:white;background:#142449db;padding:3% 6%;border-radius:4px;text-transform:uppercase;font-size:clamp(.8rem,8cqw,1.15rem)}
 .spin,.playrunner{min-width:13rem;border-radius:.7rem;font-size:1.4rem;padding:.65rem 1.2rem;gap:1rem}
 .spin span{display:flex;align-items:center;gap:.35rem;border-left:2px solid #ba851f;padding-left:1rem;font-size:1.1rem}
 .odds{margin-top:.65rem}
@@ -204,7 +204,7 @@ dialog:has(.detail)::backdrop{background:#081b46bb;backdrop-filter:blur(10px)}
 .reveal .foil{animation:unbox .72s cubic-bezier(.2,.8,.3,1.15)}
 @keyframes unbox{from{transform:perspective(700px) rotateY(170deg) scale(.24);filter:brightness(3)}}
 @keyframes glint{to{opacity:.48;transform:translateY(-4px)}}
-@media(max-width:850px){.trio{grid-template-columns:1fr}.runner{width:calc(50% - .3rem)}.menu nav button{flex-direction:column;gap:.2rem}.menu:not(.shop) h1{font-size:clamp(7px,2vw,13px)}.shop h3 small{font-size:.69rem}.shop .gift{padding:.55rem .8rem}}
+@media(max-width:850px){.trio{grid-template-columns:1fr}.runner{width:calc(50% - .3rem)}.menu nav button{flex-direction:column;gap:.2rem}.menu:not(.shop) h1{font-size:clamp(12px,2.6vw,16px)}.shop h3 small{font-size:.85rem}.shop .gift{padding:.55rem .8rem}}
 @media(prefers-reduced-motion:reduce){.menu *,dialog,dialog *{animation:none!important;transition:none!important}}
 .menu .logo{display:block}.intro .logo{text-align:center;font-size:min(10vw,3.6rem)}.shop h3:after{display:none}.shop h3 small{margin-left:auto}@media(max-width:500px){.menu:not(.shop) h1{max-width:26vw;text-align:center;line-height:1.5}.menu .wallet{max-width:18vw}.menu .square{width:2rem;height:2rem}}
 .logo:before{display:none}
@@ -212,8 +212,8 @@ dialog:has(.detail)::backdrop{background:#081b46bb;backdrop-filter:blur(10px)}
 .shop .filters{margin-bottom:1.4rem;gap:.7rem}
 .shop button,.detail button,.shop .gift,.task,.foil,.reel,.foil b,.foil span{border-radius:2px}
 .shop .filters button,.detail .exit,.shop .wallet,.shop .square{border:2px solid #0a2453;border-radius:2px;box-shadow:inset 0 3px #ffffff38,0 3px #092150}
-.filters button,.spin,.playrunner,.task button{font:clamp(9px,.58rem,13px)/1.5 'Press Start 2P'}
-.spin,.playrunner{font-size:.88rem;min-height:3rem}
+.filters button,.spin,.playrunner,.task button{font-size:.95rem;line-height:1.4}
+.spin,.playrunner{font-size:1.05rem;min-height:3rem}
 .filters .selected{background:#ffdb55}
 .shop nav button{border-radius:2px}
 .task button{display:flex;width:100%;margin:.65rem 0 .15rem}
@@ -222,7 +222,7 @@ dialog:has(.detail)::backdrop{background:#081b46bb;backdrop-filter:blur(10px)}
 .exit svg{width:1.5rem;height:1.5rem;shape-rendering:crispEdges}
 .numbers{display:grid;grid-template-columns:1fr 1fr;gap:.6rem;width:min(78vw,53vh,21rem)}
 .numbers div,.shop .stat{background:#113571;border:2px solid #639de0;padding:.6rem;color:#c9e5ff}
-.numbers b,.shop .stat strong{display:block;margin:.4rem 0 0;color:white;font: .85rem 'Press Start 2P'}
+.numbers b,.shop .stat strong{display:block;margin:.4rem 0 0;color:white;font-size:1rem}
 .shop .split{margin:2.6rem auto 0;width:min(100%,22rem);padding:.85rem;background:#0d2959;border:3px solid #74b7f3;box-shadow:0 5px #0e326b}
 .shop .stats{gap:.55rem;grid-template-columns:repeat(2,minmax(0,1fr))}
 .shop .stat{grid-column:auto;display:flex;flex-direction:column;justify-content:center;text-align:center;gap:.3rem;min-height:6rem;font-size:.9rem;border-radius:0;margin:0}
@@ -238,10 +238,9 @@ dialog:has(.detail)::backdrop{background:#081b46bb;backdrop-filter:blur(10px)}
 .r3 i:nth-child(2){left:0}
 .r4 i:first-child{width:72%;top:13%;right:14%;border:2cqw double #fffada;box-shadow:0 0 0 2cqw #bd790055}
 .shop .gift button{flex:0 0 6.6rem;width:6.6rem;height:2.5rem;padding:.25rem;white-space:nowrap}
-.shop .gift button:disabled:not([data-id=gift2]){font:bold .9rem monospace;font-variant-numeric:tabular-nums}
+.shop .gift button:disabled:not([data-id=gift2]){font-size:1rem;font-weight:700;font-variant-numeric:tabular-nums}
 .reel .foil:before{animation:none}
-.track{will-change:transform}
-.rush{position:absolute;inset:0;pointer-events:none;backdrop-filter:blur(3px);will-change:opacity}
+.reel .head{filter:none}
 dialog:has(.reveal){animation:none}
 .reveal{background:none;isolation:isolate;overflow:hidden}
 .reveal:before{content:'';position:absolute;inset:0;z-index:-1;background:radial-gradient(circle,#fff9,transparent 62%),repeating-conic-gradient(transparent 0 16deg,#ffffff20 16deg 23deg);animation:burst .9s ease-out}

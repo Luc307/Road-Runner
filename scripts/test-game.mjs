@@ -3,13 +3,13 @@ import {preview} from 'vite'
 import assert from 'node:assert/strict'
 import {tmpdir} from 'node:os'
 process.env.RANK_DB=':memory:'
-const server=await preview({preview:{port:5199,host:'127.0.0.1',strictPort:true}})
+const server=await preview({preview:{port:0,host:'127.0.0.1',strictPort:true}})
 const browser=await chromium.launch({executablePath:process.env.CHROME,args:['--enable-unsafe-swiftshader']})
 try{
  async function open(){
   const p=await browser.newPage({viewport:{width:1152,height:720},hasTouch:true})
   p.on('pageerror',e=>console.error(e))
-  await p.goto(process.env.URL||'http://127.0.0.1:5199')
+  await p.goto(process.env.URL||server.resolvedUrls.local[0])
   await p.locator('.logo').waitFor()
   return p
  }
@@ -26,10 +26,23 @@ try{
  for(const i of [0,1]){await click('gift'+i);await click('close')}
  await click('spin');await click('close')
  await p.evaluate(()=>localStorage.setItem('runner-coins','100'))
- await click('spin');await p.locator('.reveal').waitFor()
+ await click('spin')
+ const centeredRunner=await p.locator('.track').evaluate(async track=>{
+  const [roll]=track.getAnimations()
+  await roll.finished
+  const reel=track.parentElement.getBoundingClientRect()
+  const middle=reel.x+reel.width/2
+  const winner=[...track.children].find(card=>{
+   const box=card.getBoundingClientRect()
+   return Math.abs(box.x+box.width/2-middle)<1
+  })
+  return winner?.querySelector('b').textContent
+ })
+ await p.locator('.reveal').waitFor()
+ assert.equal(centeredRunner,await p.locator('.reveal .foil b').textContent(),'The reel stops with the revealed runner centered')
  assert.equal(await p.evaluate(()=>localStorage.getItem('runner-coins')),'0')
  await shot('unlock');await click('wear');await p.locator('.shop').waitFor()
- await click('collection');await click('filter1')
+ await click('filter1')
  await click('pick0');await shot('detail');await click('wear')
  await p.evaluate(()=>localStorage.setItem('runner-progress0','30'))
  await click('filter0');await click('claim0');await click('close')
