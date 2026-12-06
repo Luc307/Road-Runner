@@ -481,12 +481,12 @@ function card(i:number){
 }
 function detail(i:number,reveal=false){
  pick=i
- modal('<div class="detail '+(reveal?'reveal':'')+'">'+btn('close',reveal?'×':'←','exit',reveal?'Close':'Back')+(reveal?'<h2>Runner unlocked!</h2>':'')+card(i)+(reveal?'':'<div class="numbers">Runs &nbsp;'+get('runs'+i)+' &emsp; Best score &nbsp;'+get('record'+i)+'</div>')+(owned(i)?btn('equip',icon('play')+' Play','gold playrunner','Equip and play Classic'):btn('machine',pix('lock')+' Prize machine','blue'))+'</div>')
+ modal('<div class="detail '+(reveal?'reveal':'')+'">'+btn('close',reveal?'×':'<svg viewBox="0 0 16 16" fill="currentColor"><path d="M1 7h2V5h2V3h2V1h2v3H7v2H5v1h10v2H5v1h2v2h2v3H7v-2H5v-2H3V9H1z"/></svg>','exit',reveal?'Close':'Back')+(reveal?'<h2>Runner unlocked!</h2>':'')+card(i)+(reveal?'':'<div class="numbers"><div>Runs<b>'+get('runs'+i)+'</b></div><div>Best score<b>'+get('record'+i)+'</b></div></div>')+(owned(i)?!reveal?btn('wear',skin===i?'Equipped':'Equip','gold playrunner','',skin===i):btn('equip',icon('play')+' Play','gold playrunner','Equip and play Classic'):btn('machine',pix('lock')+' Prize machine','blue'))+'</div>')
 }
 function challenge(i:number){
- const round=get('round'+i), type=(i+round)%3
- const goal=[30,3,5][type]+(round%4)*[10,1,2][type]
- return {round,type,goal,label:['Cross rows','Finish runs','Gather coins'][type],progress:get('progress'+i)}
+ const round=get('round'+i), type=i+(round%2)*3
+ const goal=[30,3,5,2,2,2][type]+Math.floor(round%6/2)*[10,1,2,1,1,1][type]
+ return {round,type,goal,label:['Cross rows','Finish runs','Gather coins','Reach row 15','Score 5+ in a run','Grab 2+ in a run'][type],progress:get('progress'+i)}
 }
 const giftWait=(i:number)=>Math.max(0,get('gift'+i)-Date.now())
 function clock(ms:number){
@@ -511,16 +511,15 @@ if((import.meta as ImportMeta & {env:{VITE_CRAZYGAMES?:string}}).env.VITE_CRAZYG
  document.head.append(script)
 }
 function shop(){
- const locked=pool(), total=locked.reduce((n,i)=>n+weight[i],0)
+ const locked=pool()
  return '<section class="prize"><h2>Prize machine</h2><div class="reel"><div class="track">'+[1,0,3,1,4,2,0,3,1].map(card).join('')+'</div></div>'+
  btn('spin',locked.length?'SPIN <span>'+coins(100)+'</span>':'All collected','gold spin','',!locked.length)+
- (locked.length?'<div class="odds">No repeats · '+locked.map(i=>rarity[i]+' '+Number((100*weight[i]/total).toFixed(1))+'%').join(' · ')+'</div>':'')+
  '</section><h3>Gifts</h3><div class="trio">'+['Daily gift','3-hour gift','Watch ad'].map((t,i)=>{
  const wait=giftWait(i)
  return '<div class="gift">'+pix(i===2?'coin':'gift')+'<div>'+t+'<small>+'+[35,15,10][i]+' coins</small></div>'+btn('gift'+i,i===2?ads()?'Watch':'Unavailable':wait?clock(wait):'Claim','blue','',i===2?!ads():!!wait)+'</div>'
- }).join('')+'</div><h3>Challenges <small>Auto-claimed after each run</small></h3><div class="trio">'+[0,1,2].map(i=>{
+ }).join('')+'</div><h3>Challenges</h3><div class="trio">'+[0,1,2].map(i=>{
  const {label,goal,progress}=challenge(i)
- return '<div class="task"><div>'+label+' <span>+'+coins(20)+'</span></div><progress value="'+progress+'" max="'+goal+'"></progress> '+progress+'/'+goal+'</div>'
+ return '<div class="task"><div>'+label+' <span>+'+coins(20)+'</span></div><progress value="'+progress+'" max="'+goal+'"></progress> '+progress+'/'+goal+btn('claim'+i,'Claim','gold','Claim 20 coins',progress<goal)+'</div>'
  }).join('')+'</div><h3 id="collection">Characters <small>'+(names.length-locked.length)+' / '+names.length+' collected</small></h3><div class="filters">'+
  ['My characters',...rarity].map((n,j)=>btn('filter'+j,n,'r'+(j-1)+(filter===j-1?' selected':''))).join('')+'</div><div class="gallery">'+
  names.map((_,i)=>(filter<0?owned(i):filter===i)?btn('pick'+i,card(i)+(skin===i?'Equipped':owned(i)?'Owned':'Locked'),'runner'):'').join('')+'</div>'+profile()
@@ -627,9 +626,8 @@ function finish(){
  add('coins',reward+(multi?paid:0))
  ui.innerHTML='<header><strong>'+p.score+'</strong><span id="count">'+coins(cash())+'</span></header>'
  for(let i=0;i<3;i++){
-  const {type,goal,progress}=challenge(i), n=progress+[p.score,1,p.coins][type]
-  save('progress'+i,n>=goal?0:n)
-  if(n>=goal){add('round'+i,1);add('coins',20);reward+=20}
+  const {type,goal,progress}=challenge(i), n=progress+[p.score,1,p.coins,+(p.score>=15),+(p.score>=5),+(p.coins>=2)][type]
+  save('progress'+i,Math.min(n,goal))
  }
  if(page==='daily')send('board')
  tone(win?330:260,win?1200:38,.46)
@@ -699,6 +697,12 @@ function action(k:string){
  if(k==='machine'){dialog.close();ui.querySelector('.wrap')!.scrollTop=0;return}
  if(k.startsWith('filter'))filter=Number(k.slice(6))-1
  if(k.startsWith('pick'))return detail(Number(k.slice(4)))
+ if(k.startsWith('claim')){
+  const i=Number(k.slice(5)), {progress,goal}=challenge(i)
+  if(progress<goal)return
+  save('progress'+i,0);add('round'+i,1);return award(20)
+ }
+ if(k==='wear'&&owned(pick)){save('skin',skin=pick);return go('shop')}
  if(k==='equip'&&owned(pick)){save('skin',skin=pick);go('solo');return start()}
  if(k.startsWith('gift')){
   const i=Number(k.at(-1))

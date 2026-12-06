@@ -1,9 +1,46 @@
 import assert from 'node:assert/strict'
 import {game,player,step,getLane,lane,input,hit} from '../src/game.ts'
+
+for(const type of ['solo','multi','special']){
+ const p=player('A',0),g=game(42,0,type,[p])
+ step(g,.1)
+ assert.equal(p.j,0,'Standing still requires no input')
+ input(g,p,0)
+ assert.equal(p.j,1,'A release starts the hop immediately')
+ for(let i=0;i<30;i++)input(g,p,0)
+ step(g,.4)
+ step(g,.4)
+ assert.deepEqual([p.r,p.j],[1,0],'Releases during a hop never replay')
+}
+
+for(let s=0;s<5;s++){
+ const p=player('A',s),g=game(42,0,'solo',[p])
+ const road=getLane(g,2)
+ assert.equal(road.kind,'r')
+ road.speed=0
+ road.offset=.99
+ p.r=2
+ step(g,.01)
+ assert.equal(p.death,'','Every skin survives the same close pass')
+ road.offset=.9
+ step(g,.01)
+ assert.equal(p.death,'Splat!','Every skin collides on a direct hit')
+}
+
+{
+ const p=player('Bot',0,0,true),g=game(42,0,'multi',[p])
+ g.t=2
+ p.r=p.score=1
+ const road=getLane(g,2)
+ road.speed=16
+ road.offset=-road.speed*(g.t+.09)
+ step(g,1/90)
+ assert.ok(!p.j||p.tr!==2,'Bot avoids traffic crossing its path before landing')
+}
 const p=player('A',0),b=player('B',1,2)
 const g=game(42,0,'special',[p,b])
 for(let r=0;r<=60;r++)assert.equal(lane(g,r).drops.size,r%12===6?4:0)
-for(const o of [p,b]){o.r=6;o.x=[...lane(g,6).drops.keys()][0]}
+for(const o of [p,b]){o.r=6;o.x=[...lane(g,6).drops.keys()][0];input(g,o,0)}
 step(g,.01)
 assert.equal(p.tr,9)
 assert.equal(b.tr,9)
@@ -23,6 +60,7 @@ race.t=35
 step(race,1/90)
 assert.ok(race.done&&d.place===1&&c.place===2)
 const tied=game(7,0,'special',[player('C',0),player('D',0)])
+for(const p of tied.players)input(tied,p,0)
 while(!tied.done)step(tied,1/90)
 assert.ok(tied.players.every(o=>o.place===1&&!o.death))
 for(let s=0;s<5;s++){

@@ -1,12 +1,13 @@
 export const names=['Road Runner','Duck','Zebra','Among Us','Astronaut']
 export const worlds=['Desert Dash','Willow Creek','Wild Savanna','The Skeld','Lunar Outpost']
 export const finishRow=60, raceLimit=35
+const runnerHalfWidth=.09,runnerHalfDepth=.08
 export const mod=(x:number,n:number)=>((x%n)+n)%n
 export function rng(seed:number){
  return ()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
 }
 export function player(name:string,s:number,x=0,bot=false){
- return {name,s,x,r:0,bot,d:0,j:0,landed:-10,tx:x,tr:0,score:0,coins:0,idle:0,death:'',at:0,q:[] as number[],vault:false,shield:0,ice:0,got:-10,think:0,place:0}
+ return {name,s,x,r:0,bot,d:0,j:0,landed:-10,tx:x,tr:0,score:0,coins:0,idle:0,death:'',at:0,vault:false,shield:0,ice:0,got:-10,think:0,place:0}
 }
 export function fillRace(players:Player[],size:number){
  while(players.length<size)players.push(player('Bot '+players.length,players.length%5,0,true))
@@ -62,38 +63,82 @@ export function getLane(g:Game,r:number){
 export function near(l:Lane,x:number,t:number){
  return x+mod(l.offset+l.speed*t-x+l.gap/2,l.gap)-l.gap/2
 }
-function danger(l:Lane,x:number,t:number){
+function danger(g:Game,x:number,row:number,t:number,inAir=false,vault=false){
+ const r=Math.round(row),l=getLane(g,r)
  const dist=Math.abs(near(l,x,t)-x)
- return l.kind==='w'?(dist>1.68||Math.abs(x)>8.55?'Splash!':''):dist<(l.kind==='l'?9.13:l.kind==='r'?l.truck?1.66:1.03:0)?'Splat!':''
+ if(l.kind==='w')return !inAir&&(dist>1.68||Math.abs(x)>8.55)?'Splash!':''
+ if(inAir&&vault)return ''
+ const halfWidth=l.kind==='l'?8.95:l.kind==='r'?l.truck?1.5:.86:0
+ const halfDepth=l.kind==='l'?.44:.39
+ return halfWidth&&Math.abs(row-r)<halfDepth+runnerHalfDepth&&dist<halfWidth+runnerHalfWidth?'Splat!':''
 }
 export function hit(g:Game,p:Player,why:string){
  if(p.death)return
  if(why!=='Left behind!'&&why!=='Snatched!'){
   if(p.shield>g.t)return
   if(g.type==='special'){
-   p.ice=g.t+.85;p.shield=p.ice+.65;p.q.length=0
+   p.ice=g.t+.85;p.shield=p.ice+.65
    return
   }
  }
  p.place=g.players.filter(o=>!o.death).length;p.death=why;p.at=g.t
 }
 export function input(g:Game,p:Player,d:number){
- if(g.done||p.death||p.ice>g.t||g.t<0)return
+ if(g.done||p.death||p.j||p.ice>g.t||g.t<0)return
  if(!Number.isInteger(d)||d<0||d>3)return
- if(g.type==='special'){
-  // Latest steering wins. Forward cancels a queued brake.
-  p.q=[d]
- }else if(p.q.length<2)p.q.push(d)
+ const a=target(g,p,d)
+ if(!a)return
+ p.tx=a.x;p.tr=a.r;p.j=1;p.d=g.type==='special'?0:d;p.vault=a.vault
+ if(p.vault)p.got=g.t
+ if(g.players.length>1)p.idle=0
+ return true
 }
 export function cutoff(g:Game){
  if(g.type==='special')return -Infinity
  return Math.max(g.t+Math.max(0,g.t-25)*.85-6,Math.max(...g.players.map(o=>o.score))-10)
 }
 function target(g:Game,p:Player,d:number){
+ if(g.type==='special'){
+  if(p.r>=finishRow)return null
+  const vault=d!==2&&getLane(g,p.r).drops.has(p.x)
+  return {x:Math.max(-8,Math.min(8,p.x+(d===1?1:d===3?-1:0))),r:p.r+(d===2?0:vault?3:1),vault}
+ }
  const r=p.r+[1,0,-1,0][d],l=getLane(g,r)
  let x=p.x+[0,1,0,-1][d]
  if(l.kind!=='w')x=Math.round(x)
- return r>=Math.max(-1,p.score-5)&&Math.abs(x)<=8.45&&!l.blocks.has(x)?{x,r,l}:null
+ return r>=Math.max(-1,p.score-5)&&Math.abs(x)<=8.45&&!l.blocks.has(x)?{x,r,vault:false}:null
+}
+const hopDuration=(g:Game,vault:boolean)=>g.type==='special'?(vault?.48:.32):.14
+function safeHop(g:Game,p:Player,a:NonNullable<ReturnType<typeof target>>,t:number){
+ const duration=hopDuration(g,a.vault)
+ for(let progress=.125;progress<=1;progress+=.125){
+  if(danger(g,p.x+(a.x-p.x)*progress,p.r+(a.r-p.r)*progress,t+duration*progress,progress<1,a.vault))return false
+ }
+ const landing=getLane(g,a.r),drift=landing.kind==='w'?landing.speed*.08:0
+ return !danger(g,a.x+drift,a.r,t+duration+.08)
+}
+function botMove(g:Game,p:Player){
+ const race=g.type==='special',phase=mod(p.r,12)
+ const pads=race&&phase<6?[...getLane(g,p.r+6-phase).drops.keys()]:[]
+ const padDistance=(x:number)=>pads.length?Math.min(...pads.map(pad=>Math.abs(pad-x))):0
+ const directions=(g.players.indexOf(p)%2?[0,1,3,2]:[0,3,1,2])
+ const forward=target(g,p,0)
+ const lane=getLane(g,p.r)
+ const waitingIsSafe=[.08,.16,.24].every(delay=>
+  !danger(g,p.x+(lane.kind==='w'?lane.speed*delay:0),p.r,g.t+delay))
+ let best=-Infinity,move=-1
+ for(const d of directions){
+  const a=target(g,p,d)
+  if(!a||!safeHop(g,p,a,g.t))continue
+  if(!race&&d!==0&&forward&&waitingIsSafe)continue
+  const next={...p,x:a.x,r:a.r}
+  const canAdvance=target(g,next,0)
+  const heading=d===p.d?.12:0
+  const score=(a.r-p.r)*4-padDistance(a.x)*.85-Math.abs(a.x)*.04+heading+(canAdvance?.4:0)
+  if(score>best){best=score;move=d}
+ }
+ p.think=g.t+(move<0?.035:.14+Math.random()*.09)
+ if(move>=0)input(g,p,move)
 }
 export function step(g:Game,dt:number){
  if(g.done)return
@@ -104,48 +149,19 @@ export function step(g:Game,dt:number){
  for(const p of g.players){
   if(p.death)continue
   p.idle+=dt
-  if(race&&!p.j&&p.ice<=g.t&&p.r<finishRow){
-   let d=p.q.shift()??0
-   if(p.bot){
-    const pads=getLane(g,p.r+6-mod(p.r,12)).drops
-    if(mod(p.r,12)<6&&pads.size&&Math.random()<.48){
-     const nearest=[...pads.keys()].reduce((a,b)=>Math.abs(a-p.x)<Math.abs(b-p.x)?a:b)
-     d=nearest===p.x?0:nearest>p.x?1:3
-    }
-   }
-   p.vault=getLane(g,p.r).drops.has(p.x)&&d!==2
-   if(p.vault)p.got=g.t
-   p.tr=p.r+(d===2?0:p.vault?3:1)
-   p.tx=Math.max(-8,Math.min(8,p.x+(d===1?1:d===3?-1:0)))
-   p.j=1;p.d=0
-  }
-  if(!race&&p.bot&&!p.j&&g.t>p.think){
-   p.think=g.t+.21+Math.random()*.25
-   const side=Math.random()<.5?1:3
-   for(const d of Math.random()<.18?[side,0,4-side]:[0,side,4-side]){
-    const a=target(g,p,d)
-    if(a&&(!danger(a.l,a.x,g.t+.2)||Math.random()<.05)){input(g,p,d);break}
-   }
-  }
-  if(!race&&!p.j&&p.q.length&&p.ice<=g.t){
-   p.d=p.q.shift()!
-   const a=target(g,p,p.d)
-   if(a){p.tx=a.x;p.tr=a.r;p.j=1;if(multi)p.idle=0}
-  }
+  if(p.bot&&!p.j&&p.ice<=g.t&&g.t>=p.think)botMove(g,p)
   if(p.j){
-   const delta=Math.min(p.j,dt/(race?(p.vault?.48:.32):.14))
+   const delta=Math.min(p.j,dt/hopDuration(g,p.vault))
    p.x+=(p.tx-p.x)*delta/p.j;p.r+=(p.tr-p.r)*delta/p.j;p.j-=delta
    if(!p.j){p.x=p.tx;p.r=p.tr;p.landed=g.t;if(p.r>p.score){p.score=p.r;p.idle=0}}
   }else if(getLane(g,p.r).kind==='w')p.x+=getLane(g,p.r).speed*dt
-  const r=Math.round(p.r),l=getLane(g,r),why=danger(l,p.x,g.t)
-  if(race){
-   if(why&&!p.vault)hit(g,p,why)
-   continue
-  }
-  if(why&&(!p.j||l.kind!=='w'))hit(g,p,why)
+  const why=danger(g,p.x,p.r,g.t,!!p.j,p.vault)
+  if(why)hit(g,p,why)
+  if(race)continue
   if(p.idle>9)hit(g,p,'Snatched!')
   if(multi&&p.r<cutoff(g))hit(g,p,'Left behind!')
   if(p.death||p.j)continue
+  const r=Math.round(p.r),l=getLane(g,r)
   if(p.x===l.coin&&!g.taken[r]){g.taken[r]=true;p.coins++}
  }
  const alive=g.players.filter(p=>!p.death)

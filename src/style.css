@@ -206,3 +206,34 @@ dialog:has(.detail)::backdrop{background:#081b46bb;backdrop-filter:blur(10px)}
 @keyframes glint{to{opacity:.48;transform:translateY(-4px)}}
 @media(max-width:850px){.trio{grid-template-columns:1fr}.runner{width:calc(50% - .3rem)}.menu nav button{flex-direction:column;gap:.2rem}.menu:not(.shop) h1{font-size:clamp(7px,2vw,13px)}.shop h3 small{font-size:.69rem}.shop .gift{padding:.55rem .8rem}}
 @media(prefers-reduced-motion:reduce){.menu *,dialog,dialog *{animation:none!important;transition:none!important}}
+.menu .logo{display:block}.intro .logo{text-align:center;font-size:min(10vw,3.6rem)}.shop h3:after{display:none}.shop h3 small{margin-left:auto}@media(max-width:500px){.menu:not(.shop) h1{max-width:26vw;text-align:center;line-height:1.5}.menu .wallet{max-width:18vw}.menu .square{width:2rem;height:2rem}}
+.logo:before{display:none}
+.shop h3{margin:2.2rem 0 1rem;padding-top:1.5rem}
+.shop .filters{margin-bottom:1.4rem;gap:.7rem}
+.shop button,.detail button,.shop .gift,.task,.foil,.reel,.foil b,.foil span{border-radius:2px}
+.shop .filters button,.detail .exit,.shop .wallet,.shop .square{border:2px solid #0a2453;border-radius:2px;box-shadow:inset 0 3px #ffffff38,0 3px #092150}
+.filters button,.spin,.playrunner,.task button{font:clamp(9px,.58rem,13px)/1.5 'Press Start 2P'}
+.spin,.playrunner{font-size:.88rem;min-height:3rem}
+.filters .selected{background:#ffdb55}
+.shop nav button{border-radius:2px}
+.task button{display:flex;width:100%;margin:.65rem 0 .15rem}
+.task progress{margin-top:.7rem}
+.detail .exit{display:grid;place-items:center;width:3rem;height:3rem;padding:0;line-height:1;top:max(1rem,env(safe-area-inset-top));right:max(1rem,env(safe-area-inset-right));background:#204f97}
+.exit svg{width:1.5rem;height:1.5rem;shape-rendering:crispEdges}
+.numbers{display:grid;grid-template-columns:1fr 1fr;gap:.6rem;width:min(78vw,53vh,21rem)}
+.numbers div,.shop .stat{background:#113571;border:2px solid #639de0;padding:.6rem;color:#c9e5ff}
+.numbers b,.shop .stat strong{display:block;margin:.4rem 0 0;color:white;font: .85rem 'Press Start 2P'}
+.shop .split{margin:2.6rem auto 0;width:min(100%,22rem);padding:.85rem;background:#0d2959;border:3px solid #74b7f3;box-shadow:0 5px #0e326b}
+.shop .stats{gap:.55rem;grid-template-columns:repeat(2,minmax(0,1fr))}
+.shop .stat{grid-column:auto;display:flex;flex-direction:column;justify-content:center;text-align:center;gap:.3rem;min-height:6rem;font-size:.9rem;border-radius:0;margin:0}
+.shop .wins{justify-content:space-evenly;margin:0;padding:.6rem;background:#194e94;color:white}
+.shop .name{margin:0;font-size:1rem;overflow-wrap:anywhere}
+.foil.r0{background:repeating-conic-gradient(#fff2 0 25%,transparent 0 50%) 0 0/22% 21%,linear-gradient(145deg,#dce5ef,#586984)}
+.r0 i{display:none}
+.foil.r1{background:repeating-linear-gradient(135deg,transparent 0 18%,#baffff55 18% 20%,transparent 20% 23%),linear-gradient(45deg,#1049bd,#3cdeff)}
+.foil.r2{background:radial-gradient(circle,#fff9 1px,transparent 2px) 0 0/13% 12%,radial-gradient(ellipse,#ffbfee,#cc278c 65%,#672461)}
+.r2 i{border-radius:50%;width:120%;height:42%;top:30%;left:-10%;transform:rotate(-32deg);border-width:2cqw}
+.foil.r3{background:repeating-conic-gradient(from 30deg at 50% 110%,#ffbf6433 0 6deg,transparent 6deg 21deg),linear-gradient(#731030,#ec3040 55%,#ff9756)}
+.r3 i{border:0;background:#ffdb87;clip-path:polygon(55% 0,95% 0,55% 42%,83% 42%,10% 100%,38% 53%,12% 53%);transform:none;top:10%}
+.r3 i:nth-child(2){left:0}
+.r4 i:first-child{width:72%;top:13%;right:14%;border:2cqw double #fffada;box-shadow:0 0 0 2cqw #bd790055}
