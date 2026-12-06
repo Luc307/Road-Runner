@@ -1,7 +1,7 @@
 import {WebSocketServer} from 'ws'
 import {DatabaseSync} from 'node:sqlite'
 import {createHash} from 'node:crypto'
-import {game,player,input,step,hit} from './src/game.ts'
+import {game,player,fillRace,input,step,hit} from './src/game.ts'
 
 export function attach(server){
  const db=new DatabaseSync(process.env.RANK_DB||'ranks.sqlite')
@@ -56,9 +56,7 @@ export function attach(server){
      for(const c of clients)send(c,{wait,humans:clients.length})
      continue
     }
-    const players=clients.map(c=>c.p)
-    while(players.length<a.size)players.push(player('Bot '+players.length,players.length%5,0,true))
-    players.forEach((p,i)=>p.x=i%2?Math.ceil(i/2):-i/2)
+    const players=fillRace(clients.map(c=>c.p),a.size)
     const daily=a.type==='daily'
     a.g=game(daily?a.day:Math.random()*2**32>>>0,daily?a.day%5:0,a.type,players)
     a.g.t=-3

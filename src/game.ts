@@ -8,6 +8,11 @@ export function rng(seed:number){
 export function player(name:string,s:number,x=0,bot=false){
  return {name,s,x,r:0,bot,d:0,j:0,landed:-10,tx:x,tr:0,score:0,coins:0,idle:0,death:'',at:0,q:[] as number[],vault:false,shield:0,ice:0,got:-10,think:0,place:0}
 }
+export function fillRace(players:Player[],size:number){
+ while(players.length<size)players.push(player('Bot '+players.length,players.length%5,0,true))
+ players.forEach((p,i)=>{p.x=i%2?Math.ceil(i/2):-i/2})
+ return players
+}
 export type Player=ReturnType<typeof player>
 export function game(seed:number,theme:number,type:string,players:Player[]){
  return {seed,theme,type,players,t:0,taken:{} as Record<string,boolean>,done:false}

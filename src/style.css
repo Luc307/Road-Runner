@@ -152,3 +152,57 @@ dialog::backdrop{background:#131c426a}input{padding:.5rem;max-width:70vw}
 dialog:has(.result){margin:auto auto 5vh;animation:deal .25s ease-out}
 dialog:has(.result)::backdrop{background:transparent}
 @media(prefers-reduced-motion:reduce){.intro{display:none}.card,.showcase,dialog:has(.result){animation:none}}
+/* Arcade menus */
+.menu:not(.solo){background:radial-gradient(#b8eaff18 1.3px,transparent 1.5px) 0 0/18px 18px,radial-gradient(ellipse at 50% 20%,#278ce8,#164ba8 78%)}
+.logo,.solo .logo{position:static;transform:skew(-10deg);width:auto;color:white;font:clamp(10px,1.25vw,22px)/1.2 'Press Start 2P';letter-spacing:-.08em;filter:drop-shadow(2px 3px #0b285d)}
+.logo em{font-style:normal;color:#ffdb47}.logo:before{content:'';display:inline-block;width:1.7em;height:.8em;background:repeating-linear-gradient(white 0 20%,transparent 20% 40%)}
+.menu header,.menu.solo header{justify-content:space-between;min-height:0;background:#0b306bc9;border-bottom:2px solid #8cd9ff55;padding:.72rem 3vw}
+.menu h1,.menu.solo h1{left:50%;transform:translateX(-50%);font-size:clamp(10px,1.5vw,24px);text-shadow:0 3px #102953}
+.menu .wallet,.menu .square{background:#102958;color:white;border:1px solid #76affb80;border-radius:2rem;box-shadow:none}
+.menu nav{grid-template-columns:repeat(4,1fr);width:100%;padding: .38rem max(1%,calc((100vw - 45rem)/2)) max(.4rem,env(safe-area-inset-bottom));margin:0;background:#102e65;border:0;border-top:2px solid #6096d7;border-radius:0}
+.menu nav button{margin:0;background:transparent;box-shadow:none;flex-direction:row;gap:.55rem;padding:.42rem 0;border-radius:.55rem}
+.menu nav .active{background:#2366bd;box-shadow:inset 0 -3px #63dbff}
+.menu nav button .pix{width:1.65rem;height:1.65rem}
+.shop article{margin:0;width:min(60rem,100%);padding:.55rem 0 2rem;color:white;background:none;border:none;box-shadow:none;animation:none}
+.shop h3{color:white;border-top:1px solid #bde6ff55;padding-top:1rem;margin:1.3rem 0 .65rem;font-size:1.3rem}
+.shop h3 small,.odds{font:600 .76rem/1.5 system-ui;color:#dcf1ff}
+.prize{text-align:center}
+.prize h2,.detail h2{font-size:1.85rem;text-shadow:0 3px #123773}
+.prize h2:before,.prize h2:after{content:'✦';color:#ffda52;margin:0 .6rem;font-size:1.2rem}
+.reel{position:relative;overflow:hidden;margin:.7rem 0 1rem;background:linear-gradient(#0c2459,#143f85);border:3px solid #79c7ff;border-radius:1rem;box-shadow:0 5px #103572,inset 0 0 0 4px #2358a3;padding:1.3rem 0}
+.reel:before,.reel:after{content:'';position:absolute;z-index:2;left:50%;transform:translateX(-50%);top:0;border:1rem solid transparent;border-top:1.55rem solid #ffdc46;filter:drop-shadow(0 3px #6a420c)}
+.reel:after{top:auto;bottom:0;transform:translateX(-50%) rotate(180deg)}
+.track{position:relative;left:50%;display:flex;width:max-content;transform:translateX(-50%)}
+.track .foil{width:clamp(9rem,16vw,11.8rem);margin:0 .35rem}
+.r0{--light:#d5dfeb;--dark:#64768e}.r1{--light:#51dcff;--dark:#1562db}.r2{--light:#ff93ee;--dark:#bd258c}.r3{--light:#ff7968;--dark:#bb173f}.r4{--light:#ffe778;--dark:#cf7100}
+.foil{position:relative;isolation:isolate;overflow:hidden;aspect-ratio: .94;border:3px solid #10244a;border-radius:.68rem;box-shadow:inset 0 0 0 3px #ffffff8a,0 3px #091c4255;background:repeating-conic-gradient(from 15deg at 50% 65%,#fff1 0 8deg,transparent 8deg 27deg),radial-gradient(circle at 47% 45%,white -30%,var(--light) 32%,var(--dark));container-type:inline-size}
+.foil i{position:absolute;width:34%;aspect-ratio:1;transform:rotate(45deg);border:5cqw solid #ffffff66;top:-9%;right:3%;z-index:-1}
+.foil i:nth-child(2){top:48%;left:-24%;border-color:var(--light)}.foil i:nth-child(3){top:80%;right:2%;width:26%}
+.foil:before{content:'✦';position:absolute;top:34%;left:11%;font-size:11cqw;color:white;text-shadow:65cqw 19cqw white,54cqw -11cqw var(--light),8cqw 39cqw var(--light);animation:glint 3s ease-in-out infinite alternate}
+.foil b{position:absolute;top:5%;left:5%;background:#fff;color:#162b50;border:2px solid;border-radius:5px;padding:2% 5%;font-size:9cqw;box-shadow:0 2px #14264966}
+.foil .head{position:absolute;width:82%;height:62%;object-fit:contain;left:9%;top:21%;filter:drop-shadow(2px 5px #19284a45)}
+.foil span{position:absolute;bottom:6%;left:50%;transform:translateX(-50%);color:white;background:#142449db;padding:3% 6%;border-radius:4px;text-transform:uppercase;font:5cqw 'Press Start 2P'}
+.spin,.playrunner{min-width:13rem;border-radius:.7rem;font-size:1.4rem;padding:.65rem 1.2rem;gap:1rem}
+.spin span{display:flex;align-items:center;gap:.35rem;border-left:2px solid #ba851f;padding-left:1rem;font-size:1.1rem}
+.odds{margin-top:.65rem}
+.trio{display:grid;grid-template-columns:repeat(3,1fr);gap:.65rem}
+.shop .gift,.task{background:#103978cc;border:1px solid #85c6ff66;border-radius:.65rem;margin:0;padding:.8rem;color:white}
+.shop .gift small,.task span{color:#ffdc65}.shop .gift button{min-width:0;font-size:.85rem;padding:.4rem .65rem}
+.task>div,.task span{display:flex;align-items:center;justify-content:space-between;gap:.25rem}.task progress{width:72%;accent-color:#65e7ff}
+.filters,.gallery{display:flex;flex-wrap:wrap;gap:.55rem;margin-bottom:1rem}
+.filters button{border:1px solid #99cdff77;background:#143b79;border-radius:2rem;box-shadow:none;font-size:.88rem}
+.filters button:not(:first-child):before{content:'';width:.55rem;height:.55rem;background:var(--light);transform:rotate(45deg)}
+.filters .selected{background:white;color:#163570}
+.runner{width:calc(20% - .45rem);flex-direction:column;background:none;border:none;box-shadow:none;padding:0}.runner .foil{width:100%}
+.shop .split{display:block;color:var(--ink)}.shop .stats{display:grid;grid-template-columns:1fr 1fr}.shop .name,.shop .wins{grid-column:1/-1}.shop .wins{order:5}
+dialog:has(.detail){inset:0;width:100%;height:100%;max-width:none;max-height:none;background:transparent;border:0;box-shadow:none;color:white;padding:0}
+dialog:has(.detail)::backdrop{background:#081b46bb;backdrop-filter:blur(10px)}
+.detail{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1rem}
+.exit{position:absolute;right:3vw;top:3vh;font-size:1.6rem;z-index:2}
+.detail .foil{width:min(78vw,53vh,21rem);box-shadow:0 0 4rem var(--dark)}
+.reveal{background:repeating-conic-gradient(#fff0 0 17deg,#ffffff13 17deg 24deg)}
+.reveal .foil{animation:unbox .72s cubic-bezier(.2,.8,.3,1.15)}
+@keyframes unbox{from{transform:perspective(700px) rotateY(170deg) scale(.24);filter:brightness(3)}}
+@keyframes glint{to{opacity:.48;transform:translateY(-4px)}}
+@media(max-width:850px){.trio{grid-template-columns:1fr}.runner{width:calc(50% - .3rem)}.menu nav button{flex-direction:column;gap:.2rem}.menu:not(.shop) h1{font-size:clamp(7px,2vw,13px)}.shop h3 small{font-size:.69rem}.shop .gift{padding:.55rem .8rem}}
+@media(prefers-reduced-motion:reduce){.menu *,dialog,dialog *{animation:none!important;transition:none!important}}
