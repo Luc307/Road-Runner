@@ -498,14 +498,14 @@ function profile(){
 }
 const rarity=['Common','Rare','Epic','Mythic','Legendary']
 const pool=()=>names.map((_,i)=>i).filter(i=>!owned(i))
-const weight=[0,55,28,13,4]
+const weight=[70,55,28,13,4]
 let filter=-1, spinning=false
 function card(i:number){
  return '<div class="foil r'+i+'"><i></i><i></i><i></i><b>'+names[i]+'</b>'+head(i)+'<span>'+rarity[i]+'</span></div>'
 }
-function detail(i:number,reveal=false){
+function detail(i:number,reveal:false|'unlock'|'repeat'=false){
  pick=i
- modal('<div class="detail '+(reveal?'reveal':'')+'">'+btn('close',reveal?'×':'<svg viewBox="0 0 16 16" fill="currentColor"><path d="M1 7h2V5h2V3h2V1h2v3H7v2H5v1h10v2H5v1h2v2h2v3H7v-2H5v-2H3V9H1z"/></svg>','exit',reveal?'Close':'Back')+(reveal?'<h2>Runner unlocked!</h2>':'')+card(i)+(reveal?'':'<div class="numbers"><div>Runs<b>'+get('runs'+i)+'</b></div><div>Best score<b>'+get('record'+i)+'</b></div></div>')+(owned(i)?!reveal?btn('wear',skin===i?'Equipped':'Equip','gold playrunner','',skin===i):btn('equip',icon('play')+' Play','gold playrunner','Equip and play Classic'):btn('machine',pix('lock')+' Prize machine','blue'))+'</div>')
+ modal('<div class="detail '+(reveal?'reveal':'')+'">'+btn('close',reveal?'×':'<svg viewBox="0 0 16 16" fill="currentColor"><path d="M1 7h2V5h2V3h2V1h2v3H7v2H5v1h10v2H5v1h2v2h2v3H7v-2H5v-2H3V9H1z"/></svg>','exit',reveal?'Close':'Back')+(reveal?'<h2>'+(reveal==='repeat'?'Runner drawn!':'Runner unlocked!')+'</h2>':'')+card(i)+(reveal?'':'<div class="numbers"><div>Runs<b>'+get('runs'+i)+'</b></div><div>Best score<b>'+get('record'+i)+'</b></div></div>')+(owned(i)?!reveal?btn('wear',skin===i?'Equipped':'Equip','gold playrunner','',skin===i):btn('equip',icon('play')+' Play','gold playrunner','Equip and play Classic'):btn('machine',pix('lock')+' Prize machine','blue'))+'</div>')
 }
 function challenge(i:number){
  const round=get('round'+i), type=i+(round%2)*3
@@ -537,7 +537,7 @@ if((import.meta as ImportMeta & {env:{VITE_CRAZYGAMES?:string}}).env.VITE_CRAZYG
 function shop(){
  const locked=pool()
  return '<section class="prize"><h2>Prize machine</h2><div class="reel"><div class="track">'+[1,0,3,1,4,2,0,3,1].map(card).join('')+'</div></div>'+
- btn('spin',locked.length?'SPIN <span>'+coins(100)+'</span>':'All collected','gold spin','',!locked.length)+
+ (locked.length||botsOnly?btn('spin','SPIN <span>'+coins(100)+'</span>','gold spin'):'<p>Collection complete</p>')+
  '</section><h3>Gifts</h3><div class="trio">'+['Daily gift','3-hour gift','Watch ad'].map((t,i)=>{
  const wait=giftWait(i)
  return '<div class="gift">'+pix(i===2?'coin':'gift')+'<div>'+t+'<small>+'+[35,15,10][i]+' coins</small></div>'+btn('gift'+i,i===2?ads()?'Watch':'Unavailable':wait?clock(wait):'Claim','blue','',i===2?!ads():!!wait)+'</div>'
@@ -546,7 +546,7 @@ function shop(){
  return '<div class="task"><div>'+label+' <span>+'+coins(20)+'</span></div><progress value="'+progress+'" max="'+goal+'"></progress> '+progress+'/'+goal+btn('claim'+i,'Claim','gold','Claim 20 coins',progress<goal)+'</div>'
  }).join('')+'</div><h3 id="collection">Characters <small>'+(names.length-locked.length)+' / '+names.length+' collected</small></h3><div class="filters">'+
  ['My characters',...rarity].map((n,j)=>btn('filter'+j,n,'r'+(j-1)+(filter===j-1?' selected':''))).join('')+'</div><div class="gallery">'+
- names.map((_,i)=>(filter<0?owned(i):filter===i)?btn('pick'+i,card(i)+(skin===i?'Equipped':owned(i)?'Owned':'Locked'),'runner'):'').join('')+'</div>'+profile()
+ names.map((_,i)=>(filter<0?owned(i):filter===i)?btn('pick'+i,card(i)+(skin===i?'Equipped':owned(i)?filter<0?'':'Owned':'Locked'),'runner'):'').join('')+'</div>'+profile()
 }
 function daily(){
  return '<div class="dailyhead">'+btn('solo','❮ Classic')+'<div>'+worlds[serverDay%5]+'<small>'+names[serverDay%5]+' · Resets 00:00 UTC</small></div>'+head(serverDay%5)+'</div><h3>Daily leaderboard '+btn('refresh','↻','plain','Refresh')+'</h3><div class="board">'+(!board?connection||'Connecting…':!board.length?'No scores yet. Set the first record!':board.map(e=>'<div class="'+(e.mine?'mine':'')+'">#'+e.pos+'　'+clean(e.name)+'<strong>'+e.score+'</strong></div>').join(''))+'</div><div class="bar">'+(own?'You · #'+own.pos+' · '+own.score:'Same course every attempt')+startButton('start','COMPETE')+'</div>'
@@ -751,10 +751,11 @@ function action(k:string){
  }
  if(k==='spin'){
   const locked=pool()
-  if(!locked.length||spinning)return
+  if(spinning||(!locked.length&&!botsOnly))return
   if(cash()<100)return notice('Need '+(100-cash())+' more coins')
-  let roll=Math.random()*locked.reduce((n,i)=>n+weight[i],0)
-  const winner=locked.find(i=>(roll-=weight[i])<0)!
+  const candidates=locked.length?locked:names.map((_,i)=>i)
+  let roll=Math.random()*candidates.reduce((n,i)=>n+weight[i],0)
+  const winner=candidates.find(i=>(roll-=weight[i])<0)!
   add('coins',-100);save('owned'+winner,1)
   spinning=true;ui.inert=true
   ui.querySelector('.wallet')!.innerHTML=coins(cash())
@@ -764,14 +765,15 @@ function action(k:string){
   if(!reduced){
    const blur=document.createElement('div')
    blur.className='rush'
-   blur.innerHTML=[3,1,4,2,0,3,1,4,2,0].map(card).join('')
    track.after(blur)
-   blur.animate([{opacity:1},{opacity:1,offset:.38},{opacity:0}],{duration:1500,fill:'forwards'}).finished.then(()=>blur.remove())
+   blur.animate([{opacity:1},{opacity:0}],{duration:1250,easing:'ease-out',fill:'forwards'}).finished.then(()=>blur.remove())
   }
-  track.animate([{transform:'translateX(-10%)'},{transform:'translateX(-90%)'}],{
-   duration:reduced?100:4800,easing:'cubic-bezier(.065,.66,.19,1)',fill:'forwards'
-  }).finished.then(()=>setTimeout(()=>{
-   spinning=false;ui.inert=false;filter=-1;tone(440,1300,.4);detail(winner,true)
+  track.animate([
+   {transform:'translateX(-10%)',easing:'cubic-bezier(.12,.58,.29,.88)'},
+   {transform:'translateX(-80%)',offset:.52,easing:'cubic-bezier(.23,.48,.54,1)'},
+   {transform:'translateX(-90%)'}
+  ],{duration:reduced?100:7200,fill:'forwards'}).finished.then(()=>setTimeout(()=>{
+   spinning=false;ui.inert=false;filter=-1;tone(440,1300,.4);detail(winner,locked.length?'unlock':'repeat')
    dialog.addEventListener('close',()=>{if(mode==='menu'&&page==='shop')menu()},{once:true})
   },450))
   return

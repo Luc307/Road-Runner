@@ -241,9 +241,7 @@ dialog:has(.detail)::backdrop{background:#081b46bb;backdrop-filter:blur(10px)}
 .shop .gift button:disabled:not([data-id=gift2]){font:bold .9rem monospace;font-variant-numeric:tabular-nums}
 .reel .foil:before{animation:none}
 .track{will-change:transform}
-.rush{position:absolute;inset:1.3rem auto 1.3rem -5%;width:220%;display:flex;background:#113675;filter:blur(4px);transform-origin:left;animation:rush .24s linear infinite;will-change:transform,opacity}
-.rush .foil{flex:0 0 10%;height:100%;aspect-ratio:auto}
-@keyframes rush{from{transform:scaleX(2)}to{transform:translateX(-100%) scaleX(2)}}
+.rush{position:absolute;inset:0;pointer-events:none;backdrop-filter:blur(3px);will-change:opacity}
 dialog:has(.reveal){animation:none}
 .reveal{background:none;isolation:isolate;overflow:hidden}
 .reveal:before{content:'';position:absolute;inset:0;z-index:-1;background:radial-gradient(circle,#fff9,transparent 62%),repeating-conic-gradient(transparent 0 16deg,#ffffff20 16deg 23deg);animation:burst .9s ease-out}
@@ -253,4 +251,3 @@ dialog:has(.reveal){animation:none}
 @keyframes prizeRise{0%{opacity:0;transform:translateY(12%) scale(.52) rotate(-9deg)}65%{opacity:1;transform:scale(1.06) rotate(2deg)}100%{transform:none}}
 @keyframes prizeLabel{from{opacity:0;transform:translateY(12px)}}
 @media(prefers-reduced-motion:reduce){.reveal:before{animation:none}}
-.rush{filter:blur(clamp(8px,1.35vw,18px))}.rush .foil b,.rush .foil span{visibility:hidden}
