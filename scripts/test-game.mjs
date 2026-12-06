@@ -28,7 +28,7 @@ try{
  await p.evaluate(()=>localStorage.setItem('runner-coins','100'))
  await click('spin');await p.locator('.reveal').waitFor()
  assert.equal(await p.evaluate(()=>localStorage.getItem('runner-coins')),'0')
- await shot('unlock');await click('equip');await click('pause');await click('leave')
+ await shot('unlock');await click('wear');await p.locator('.shop').waitFor()
  await click('collection');await click('filter1')
  await click('pick0');await shot('detail');await click('wear')
  await p.evaluate(()=>localStorage.setItem('runner-progress0','30'))

@@ -514,7 +514,7 @@ function card(i:number){
 }
 function detail(i:number,reveal:false|'unlock'|'repeat'=false){
  pick=i
- modal('<div class="detail '+(reveal?'reveal':'')+'">'+btn('close',reveal?'×':'<svg viewBox="0 0 16 16" fill="currentColor"><path d="M1 7h2V5h2V3h2V1h2v3H7v2H5v1h10v2H5v1h2v2h2v3H7v-2H5v-2H3V9H1z"/></svg>','exit',reveal?'Close':'Back')+(reveal?'<h2>'+(reveal==='repeat'?'Runner drawn!':'Runner unlocked!')+'</h2>':'')+card(i)+(reveal?'':'<div class="numbers"><div>Runs<b>'+get('runs'+i)+'</b></div><div>Best score<b>'+get('record'+i)+'</b></div></div>')+(owned(i)?!reveal?btn('wear',skin===i?'Equipped':'Equip','gold playrunner','',skin===i):btn('equip',icon('play')+' Play','gold playrunner','Equip and play Classic'):btn('machine',pix('lock')+' Prize machine','blue'))+'</div>')
+ modal('<div class="detail '+(reveal?'reveal':'')+'">'+btn('close',reveal?'×':'<svg viewBox="0 0 16 16" fill="currentColor"><path d="M1 7h2V5h2V3h2V1h2v3H7v2H5v1h10v2H5v1h2v2h2v3H7v-2H5v-2H3V9H1z"/></svg>','exit',reveal?'Close':'Back')+(reveal?'<h2>'+(reveal==='repeat'?'Runner drawn!':'Runner unlocked!')+'</h2>':'')+card(i)+(reveal?'':'<div class="numbers"><div>Runs<b>'+get('runs'+i)+'</b></div><div>Best score<b>'+get('record'+i)+'</b></div></div>')+(owned(i)?!reveal?btn('wear',skin===i?'Equipped':'Equip','gold playrunner','',skin===i):btn('wear','Equip','gold playrunner'):btn('machine',pix('lock')+' Prize machine','blue'))+'</div>')
 }
 function challenge(i:number){
  const round=get('round'+i), type=i+(round%2)*3
@@ -737,7 +737,6 @@ function action(k:string){
   save('progress'+i,0);add('round'+i,1);return award(20)
  }
  if(k==='wear'&&owned(pick)){save('skin',skin=pick);return go('shop')}
- if(k==='equip'&&owned(pick)){save('skin',skin=pick);go('solo');return start()}
  if(k.startsWith('gift')){
   const i=Number(k.at(-1))
   if(i===2){
@@ -775,13 +774,13 @@ function action(k:string){
    const blur=document.createElement('div')
    blur.className='rush'
    track.after(blur)
-   blur.animate([{opacity:1},{opacity:0}],{duration:1250,easing:'ease-out',fill:'forwards'}).finished.then(()=>blur.remove())
+   blur.animate([{opacity:1},{opacity:0}],{duration:620,easing:'ease-out',fill:'forwards'}).finished.then(()=>blur.remove())
   }
-  track.animate([
-   {transform:'translateX(-10%)',easing:'cubic-bezier(.12,.58,.29,.88)'},
-   {transform:'translateX(-80%)',offset:.52,easing:'cubic-bezier(.23,.48,.54,1)'},
-   {transform:'translateX(-90%)'}
-  ],{duration:reduced?100:7200,fill:'forwards'}).finished.then(()=>setTimeout(()=>{
+  track.animate([{transform:'translateX(-10%)'},{transform:'translateX(-90%)'}],{
+   duration:reduced?100:7200,
+   easing:'cubic-bezier(.07,.51,.25,1)',
+   fill:'forwards'
+  }).finished.then(()=>setTimeout(()=>{
    spinning=false;ui.inert=false;filter=-1;tone(440,1300,.4);detail(winner,locked.length?'unlock':'repeat')
    dialog.addEventListener('close',()=>{if(mode==='menu'&&page==='shop')menu()},{once:true})
   },450))
