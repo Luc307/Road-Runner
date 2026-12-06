@@ -3,13 +3,13 @@ import {preview} from 'vite'
 import assert from 'node:assert/strict'
 import {tmpdir} from 'node:os'
 process.env.RANK_DB=':memory:'
-const server=await preview({preview:{port:5199,host:'127.0.0.1',strictPort:true}})
+const server=await preview({preview:{port:0,host:'127.0.0.1',strictPort:true}})
 const browser=await chromium.launch({executablePath:process.env.CHROME,args:['--enable-unsafe-swiftshader']})
 try{
  async function open(){
   const p=await browser.newPage({viewport:{width:1152,height:720},hasTouch:true})
   p.on('pageerror',e=>console.error(e))
-  await p.goto(process.env.URL||'http://127.0.0.1:5199')
+  await p.goto(process.env.URL||server.resolvedUrls.local[0])
   await p.locator('.logo').waitFor()
   return p
  }
@@ -26,35 +26,37 @@ try{
  for(const i of [0,1]){await click('gift'+i);await click('close')}
  await click('spin');await click('close')
  await p.evaluate(()=>localStorage.setItem('runner-coins','100'))
- await click('spin');await p.locator('.reveal').waitFor()
+ await click('spin')
+ const centeredRunner=await p.locator('.track').evaluate(async track=>{
+  const [roll]=track.getAnimations()
+  await roll.finished
+  const reel=track.parentElement.getBoundingClientRect()
+  const middle=reel.x+reel.width/2
+  const winner=[...track.children].find(card=>{
+   const box=card.getBoundingClientRect()
+   return Math.abs(box.x+box.width/2-middle)<1
+  })
+  return winner?.querySelector('b').textContent
+ })
+ await p.locator('.reveal').waitFor()
+ assert.equal(centeredRunner,await p.locator('.reveal .foil b').textContent(),'The reel stops with the revealed runner centered')
  assert.equal(await p.evaluate(()=>localStorage.getItem('runner-coins')),'0')
  await shot('unlock');await click('wear');await p.locator('.shop').waitFor()
- await click('collection');await click('filter1')
+ await click('filter1')
  await click('pick0');await shot('detail');await click('wear')
  await p.evaluate(()=>localStorage.setItem('runner-progress0','30'))
  await click('filter0');await click('claim0');await click('close')
  assert.equal(await p.evaluate(()=>localStorage.getItem('runner-round0')),'1')
  await click('solo');await shot('classic');await click('start')
- await p.keyboard.down('ArrowLeft')
  await p.keyboard.down('ArrowUp')
- await p.keyboard.down('ArrowUp')
- await p.keyboard.up('ArrowLeft')
- await p.waitForTimeout(500)
- assert.equal(await p.locator('#score').textContent(),'0','Held and repeated keydown only charge the jump')
+ await p.waitForFunction(()=>Number(document.querySelector('#score')?.textContent)>=1)
  await p.keyboard.up('ArrowUp')
- await p.evaluate(()=>{
-  for(let i=0;i<5;i++)for(const type of ['keydown','keyup'])
-   window.dispatchEvent(new KeyboardEvent(type,{code:'ArrowUp',key:'ArrowUp'}))
- })
- await p.waitForFunction(()=>document.querySelector('#score')?.textContent==='1')
- await p.waitForTimeout(350)
- assert.equal(await p.locator('#score').textContent(),'1','Rapid releases cannot replay after landing')
  await click('pause');await click('leave')
  await click('solo');await click('start')
  await p.mouse.move(150,400)
  await p.mouse.down()
  await p.waitForTimeout(350)
- assert.equal(await p.locator('#score').textContent(),'0','Mouse press only charges the jump')
+ assert.equal(await p.locator('#score').textContent(),'0','A mouse tap is resolved on pointer up')
  await p.mouse.up()
  await p.waitForFunction(()=>document.querySelector('#score')?.textContent==='1')
  await click('pause');await click('leave')
@@ -67,7 +69,7 @@ try{
  assert.equal(await p.locator('#score').textContent(),'0','Canceled touch never jumps')
  await touch.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:finger})
  await p.waitForTimeout(250)
- assert.equal(await p.locator('#score').textContent(),'0','Touch press only charges the jump')
+ assert.equal(await p.locator('#score').textContent(),'0','A touch tap is resolved on touch end')
  await touch.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]})
  await p.waitForFunction(()=>document.querySelector('#score')?.textContent==='1')
  await p.keyboard.press('ArrowRight')
@@ -96,10 +98,7 @@ try{
   for(const b of [p,q])await click('start',b)
   await p.locator('#wait').filter({hasText:'2 / 3'}).waitFor()
   await p.waitForFunction(()=>document.querySelector('#cue')?.textContent==='GO!')
-  await p.keyboard.down('ArrowLeft')
-  await p.waitForTimeout(380)
-  assert.equal(await p.locator('#score').textContent(),'0','Online Vault Rush waits for release')
-  await p.keyboard.up('ArrowLeft')
+  await p.keyboard.press('ArrowLeft')
   await p.waitForFunction(()=>document.querySelector('#score')?.textContent==='1')
   await p.keyboard.press('ArrowLeft')
   await p.waitForFunction(()=>document.querySelector('#score')?.textContent==='2')

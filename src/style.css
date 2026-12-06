@@ -1,6 +1,6 @@
 *{box-sizing:border-box}
 :root{--ink:#202743;--blue:#139ee7;--gold:#ffce32;--paper:#fffcf1;--stroke:3px solid var(--ink);font-size:clamp(15px,min(2.35vh,2vw),22px)}
-body{margin:0;overflow:hidden;font-family:'Pixelify Sans Variable',sans-serif;color:var(--ink);user-select:none;background:#ffc679}
+body{margin:0;overflow:hidden;font-family:system-ui,sans-serif;font-weight:600;color:var(--ink);user-select:none;background:#ffc679}
 canvas{display:block;touch-action:none}
 main,#labels{position:fixed;inset:0;pointer-events:none}
 main{z-index:1}
@@ -11,7 +11,7 @@ header>div,.bar,.sizes,.dailyhead{display:flex;align-items:center;gap:.65rem}
 h1,h2,h3,p{margin:0}
 h1,.play,#labels,.caption,nav span,.card span,.go,.result{color:white;text-shadow:2px 2px var(--ink),-2px -2px var(--ink),2px -2px var(--ink),-2px 2px var(--ink),0 4px var(--ink)}
 h1{position:absolute;left:50%;transform:translateX(-50%);text-transform:uppercase;font-size:1.5rem;text-shadow:3px 3px var(--ink),-3px -3px var(--ink),3px -3px var(--ink),-3px 3px var(--ink),0 6px var(--ink)}
-b,strong,h2,h3{font-weight:400}
+b,strong,h2,h3{font-weight:700}
 button,input,select,textarea{font:inherit;color:inherit}
 button{pointer-events:auto;touch-action:manipulation;cursor:pointer;background:var(--blue);color:white;border:var(--stroke);box-shadow:inset 0 3px #ffffff69,inset 0 -4px #17285444,0 3px var(--ink);border-radius:5px;display:inline-flex;justify-content:center;align-items:center;gap:.36rem;padding:.48rem .84rem;min-height:2.25rem;transition:transform .1s,filter .1s}
 button:disabled{cursor:default;background:#d6deeb!important;color:#53617f;border-color:#97a5bd;box-shadow:inset 0 -3px #b5c3d7}
@@ -169,7 +169,7 @@ dialog:has(.result)::backdrop{background:transparent}
 .prize{text-align:center}
 .prize h2,.detail h2{font-size:1.85rem;text-shadow:0 3px #123773}
 .prize h2:before,.prize h2:after{content:'✦';color:#ffda52;margin:0 .6rem;font-size:1.2rem}
-.reel{position:relative;overflow:hidden;margin:.7rem 0 1rem;background:linear-gradient(#0c2459,#143f85);border:3px solid #79c7ff;border-radius:1rem;box-shadow:0 5px #103572,inset 0 0 0 4px #2358a3;padding:1.3rem 0}
+.reel{position:relative;overflow:hidden;contain:paint;margin:.7rem 0 1rem;background:linear-gradient(#0c2459,#143f85);border:3px solid #79c7ff;border-radius:1rem;box-shadow:0 5px #103572,inset 0 0 0 4px #2358a3;padding:1.3rem 0}
 .reel:before,.reel:after{content:'';position:absolute;z-index:2;left:50%;transform:translateX(-50%);top:0;border:1rem solid transparent;border-top:1.55rem solid #ffdc46;filter:drop-shadow(0 3px #6a420c)}
 .reel:after{top:auto;bottom:0;transform:translateX(-50%) rotate(180deg)}
 .track{position:relative;left:50%;display:flex;width:max-content;transform:translateX(-50%)}
@@ -240,8 +240,7 @@ dialog:has(.detail)::backdrop{background:#081b46bb;backdrop-filter:blur(10px)}
 .shop .gift button{flex:0 0 6.6rem;width:6.6rem;height:2.5rem;padding:.25rem;white-space:nowrap}
 .shop .gift button:disabled:not([data-id=gift2]){font-size:1rem;font-weight:700;font-variant-numeric:tabular-nums}
 .reel .foil:before{animation:none}
-.track{will-change:transform}
-.rush{position:absolute;inset:0;pointer-events:none;backdrop-filter:blur(3px);will-change:opacity}
+.reel .head{filter:none}
 dialog:has(.reveal){animation:none}
 .reveal{background:none;isolation:isolate;overflow:hidden}
 .reveal:before{content:'';position:absolute;inset:0;z-index:-1;background:radial-gradient(circle,#fff9,transparent 62%),repeating-conic-gradient(transparent 0 16deg,#ffffff20 16deg 23deg);animation:burst .9s ease-out}
