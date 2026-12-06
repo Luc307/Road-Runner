@@ -58,7 +58,7 @@ export function attach(server){
     }
     const players=fillRace(clients.map(c=>c.p),a.size)
     const daily=a.type==='daily'
-    a.g=game(daily?a.day:Math.random()*2**32>>>0,daily?a.day%5:0,a.type,players)
+    a.g=game(daily?a.day:Math.random()*2**32>>>0,players[0].s,a.type,players)
     a.g.t=-3
    }
    for(let i=0;i<3;i++)step(a.g,1/90)

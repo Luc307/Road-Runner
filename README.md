@@ -41,4 +41,4 @@ After building, run `npm.cmd start` and open [http://127.0.0.1:8080](http://127.
 |---|---|
 | Global play | Deploy the Node server with persistent SQLite storage. |
 | Rewarded ads | Enable and test the [CrazyGames integration](https://docs.crazygames.com/sdk/video-ads/). |
-| Commercial use | Clear rights for Road Runner and Among Us, or replace them
+| Commercial use | Clear rights for Road Runner, or replace it. |
