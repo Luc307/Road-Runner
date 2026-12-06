@@ -237,3 +237,20 @@ dialog:has(.detail)::backdrop{background:#081b46bb;backdrop-filter:blur(10px)}
 .r3 i{border:0;background:#ffdb87;clip-path:polygon(55% 0,95% 0,55% 42%,83% 42%,10% 100%,38% 53%,12% 53%);transform:none;top:10%}
 .r3 i:nth-child(2){left:0}
 .r4 i:first-child{width:72%;top:13%;right:14%;border:2cqw double #fffada;box-shadow:0 0 0 2cqw #bd790055}
+.shop .gift button{flex:0 0 6.6rem;width:6.6rem;height:2.5rem;padding:.25rem;white-space:nowrap}
+.shop .gift button:disabled:not([data-id=gift2]){font:bold .9rem monospace;font-variant-numeric:tabular-nums}
+.reel .foil:before{animation:none}
+.track{will-change:transform}
+.rush{position:absolute;inset:1.3rem auto 1.3rem -5%;width:220%;display:flex;background:#113675;filter:blur(4px);transform-origin:left;animation:rush .24s linear infinite;will-change:transform,opacity}
+.rush .foil{flex:0 0 10%;height:100%;aspect-ratio:auto}
+@keyframes rush{from{transform:scaleX(2)}to{transform:translateX(-100%) scaleX(2)}}
+dialog:has(.reveal){animation:none}
+.reveal{background:none;isolation:isolate;overflow:hidden}
+.reveal:before{content:'';position:absolute;inset:0;z-index:-1;background:radial-gradient(circle,#fff9,transparent 62%),repeating-conic-gradient(transparent 0 16deg,#ffffff20 16deg 23deg);animation:burst .9s ease-out}
+.reveal .foil{animation:prizeRise .75s cubic-bezier(.16,.78,.24,1) both}
+.reveal h2,.reveal .playrunner{animation:prizeLabel .4s .32s ease-out both}
+@keyframes burst{from{opacity:0;transform:scale(.5) rotate(-18deg)}}
+@keyframes prizeRise{0%{opacity:0;transform:translateY(12%) scale(.52) rotate(-9deg)}65%{opacity:1;transform:scale(1.06) rotate(2deg)}100%{transform:none}}
+@keyframes prizeLabel{from{opacity:0;transform:translateY(12px)}}
+@media(prefers-reduced-motion:reduce){.reveal:before{animation:none}}
+.rush{filter:blur(clamp(8px,1.35vw,18px))}.rush .foil b,.rush .foil span{visibility:hidden}

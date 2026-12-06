@@ -121,7 +121,7 @@ function botMove(g:Game,p:Player){
  const race=g.type==='special',phase=mod(p.r,12)
  const pads=race&&phase<6?[...getLane(g,p.r+6-phase).drops.keys()]:[]
  const padDistance=(x:number)=>pads.length?Math.min(...pads.map(pad=>Math.abs(pad-x))):0
- const directions=(g.players.indexOf(p)%2?[0,1,3,2]:[0,3,1,2])
+ const directions=g.players.indexOf(p)%2?[0,1,3,2]:[0,3,1,2]
  const forward=target(g,p,0)
  const lane=getLane(g,p.r)
  const waitingIsSafe=[.08,.16,.24].every(delay=>
@@ -130,14 +130,15 @@ function botMove(g:Game,p:Player){
  for(const d of directions){
   const a=target(g,p,d)
   if(!a||!safeHop(g,p,a,g.t))continue
-  if(!race&&d!==0&&forward&&waitingIsSafe)continue
   const next={...p,x:a.x,r:a.r}
-  const canAdvance=target(g,next,0)
+  const ahead=target(g,next,0)
+  const advances=(race&&a.r>=finishRow)||(ahead&&safeHop(g,next,ahead,g.t+hopDuration(g,a.vault)+.025))
+  if(waitingIsSafe&&(d===2||!race&&d!==0&&forward&&!advances))continue
   const heading=d===p.d?.12:0
-  const score=(a.r-p.r)*4-padDistance(a.x)*.85-Math.abs(a.x)*.04+heading+(canAdvance?.4:0)
+  const score=(a.r-p.r)*4-padDistance(a.x)*.85-Math.abs(a.x)*.04+heading+(advances?2:ahead?.4:0)
   if(score>best){best=score;move=d}
  }
- p.think=g.t+(move<0?.035:.14+Math.random()*.09)
+ p.think=g.t+(move<0?.035:lane.kind==='g'?.14+Math.random()*.07:.14)
  if(move>=0)input(g,p,move)
 }
 export function step(g:Game,dt:number){
@@ -153,7 +154,7 @@ export function step(g:Game,dt:number){
   if(p.j){
    const delta=Math.min(p.j,dt/hopDuration(g,p.vault))
    p.x+=(p.tx-p.x)*delta/p.j;p.r+=(p.tr-p.r)*delta/p.j;p.j-=delta
-   if(!p.j){p.x=p.tx;p.r=p.tr;p.landed=g.t;if(p.r>p.score){p.score=p.r;p.idle=0}}
+   if(!p.j){p.x=p.tx;p.r=p.tr;p.vault=false;p.landed=g.t;if(p.r>p.score){p.score=p.r;p.idle=0}}
   }else if(getLane(g,p.r).kind==='w')p.x+=getLane(g,p.r).speed*dt
   const why=danger(g,p.x,p.r,g.t,!!p.j,p.vault)
   if(why)hit(g,p,why)

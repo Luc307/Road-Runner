@@ -14,12 +14,12 @@ const mesh=new T.InstancedMesh(cube,new T.MeshBasicMaterial({vertexColors:true})
 mesh.frustumCulled=false
 scene.add(mesh)
 const matrix=new T.Matrix4(), colors=new Map<number,T.Color>()
-let count=0,originX=0,originZ=0,base=0,angle=0,scaleY=1
-function at(x:number,z:number,y=0,a=0,sy=1){
- originX=x;originZ=z;base=y;angle=a;scaleY=sy
+let count=0,originX=0,originZ=0,base=0,angle=0,scaleY=1,scaleXZ=1
+function at(x:number,z:number,y=0,a=0,sy=1,size=1){
+ originX=x;originZ=z;base=y;angle=a;scaleY=sy*size;scaleXZ=size
 }
 function box(c:number,x:number,y:number,z:number,w:number,h:number,d:number){
- const u=Math.cos(angle),v=Math.sin(angle)
+ const u=Math.cos(angle)*scaleXZ,v=Math.sin(angle)*scaleXZ
  matrix.set(u*w,0,v*d,originX+u*x+v*z,0,h*scaleY,0,base+(y+h/2)*scaleY,-v*w,0,u*d,originZ-v*x+u*z,0,0,0,1)
  mesh.setMatrixAt(count,matrix)
  if(!colors.has(c))colors.set(c,new T.Color(c))
@@ -30,6 +30,8 @@ import '@fontsource/lilita-one/latin-400.css'
 import {names,worlds,finishRow,raceLimit,mod,cutoff,game,player,fillRace,step,input,getLane,near,type Lane,type Game} from './game'
 
 const botsOnly=import.meta.env.MODE==='sites'
+const mascotSize=[.64,.72,1.15,.88,1.57]
+const mascotHeight=[1.49,.94,1.30,1.02,1.02]
 function mascot(s:number){
  const blue=0x2861dd,sky=0x60bcff,navy=0x283f9d,orange=0xffa21c
  const pair=(c:number,x:number,y:number,z:number,w:number,h:number,d:number)=>{
@@ -323,6 +325,8 @@ const owned=(s:number)=>!s||!!get('owned'+s)
 const add=(k:string,v:number)=>save(k,get(k)+v)
 const cash=()=>get('coins')
 let page='shop',mode='menu',me=0,time=0,cam=0,cx=0,ended=0,paid=0,online=false
+let press:{key:string}|{pointer:number,x:number,y:number}|undefined,charge=0
+function cancelPress(){press=undefined;charge=0}
 function fresh(s:number,type='solo'){
  return game(Math.random()*2**32>>>0,s,type,[player(nickname,s)])
 }
@@ -334,6 +338,8 @@ const smooth=new Map<number,{x:number,r:number}>()
 function draw(dt:number){
  count=0
  const p=self(),menu=mode==='menu'||mode==='queue',multi=g.players.length>1
+ const charging=press&&mode==='run'&&!dialog.open&&!p.j&&!p.death&&p.ice<=Math.max(0,g.t)
+ charge+=((charging?1:0)-charge)*(1-Math.exp(-(charging?27:34)*dt))
  const ratio=innerWidth/innerHeight
  const watch=p.death&&!g.done&&g.t-p.at>1.35?g.players.find(o=>!o.death)||p:p
  const capture=watch.death==='Snatched!'||watch.death==='Left behind!'
@@ -375,6 +381,7 @@ function draw(dt:number){
   const rate=online?1-Math.exp(-38*dt):1
   v.x+=(o.x-v.x)*rate;v.r+=(o.r-v.r)*rate;smooth.set(i,v)
   const x=v.x,z=-v.r,dead=o.death,t=g.t-o.at+(g.done?time-ended:0)
+  const hop=Math.sin(o.j*Math.PI),jumpHeight=hop*(o.vault?2:.39)
   if(dead&&t>1.25&&multi)return
   const eagle=dead==='Snatched!'||dead==='Left behind!',splash=dead==='Splash!',lift=eagle?Math.max(0,t-.42)*3:0
   const flight=eagle?Math.max(0,t-.42)*19:0
@@ -386,7 +393,7 @@ function draw(dt:number){
    const c=o.ice>Math.max(0,g.t)?0x57edff:o.shield>Math.max(0,g.t)?0x369dff:i===me?gold:0xef6357
    box(c,0,.012,0,.78,.016,.75)
 
-   const pos=new T.Vector3(x,1.68+(o.vault?2*Math.sin(o.j*Math.PI):0),z).project(camera)
+   const pos=new T.Vector3(x,ground+mascotHeight[o.s]*mascotSize[o.s]+.19+jumpHeight,z).project(camera)
    if(g.type!=='special'||i===me||Math.hypot(o.x-p.x,o.r-p.r)>2)tags+='<em style="left:'+(pos.x+1)*50+'%;top:'+(1-pos.y)*50+'%;color:'+(i===me?'#ffe449':'white')+'">'+(i===me?'YOU':o.name)+'</em>'
   }
   if(!dead&&o.idle>6){
@@ -399,9 +406,10 @@ function draw(dt:number){
    at(x,z,ground,Math.PI-o.d*Math.PI/2)
    for(const d of [-1,1])box(g.theme>=3?0x81faff:0xffebc5,d*.17,.06+(1-o.j)*.12,-.67+o.j*.33,.08,.07,.09)
   }
-  const hop=Math.sin(o.j*Math.PI)
   if(!splash&&lift<14){
-   at(x,z+flight,ground+(dead?lift:hop*(o.vault?2:o.s===4?.53:.35)),menu?1.22:Math.PI-o.d*Math.PI/2,dead&&!eagle?.13:o.j?.88+hop*.22:1+.018*Math.sin(time*5)-.12*Math.max(0,1-(g.t-o.landed)/.09))
+   const squash=i===me?charge*.23:0
+   const stance=1+.018*Math.sin(time*5)-Math.max(squash,.12*Math.max(0,1-(g.t-o.landed)/.09))
+   at(x,z+flight,ground+(dead?lift:jumpHeight),menu?1.22:Math.PI-o.d*Math.PI/2,dead&&!eagle?.13:o.j?.84+hop*.25:stance,mascotSize[o.s])
    mascot(o.s)
   }
   if(dead&&!eagle&&t<.72){
@@ -490,7 +498,7 @@ function challenge(i:number){
 }
 const giftWait=(i:number)=>Math.max(0,get('gift'+i)-Date.now())
 function clock(ms:number){
- return new Date(Math.max(0,ms)).toISOString().slice(11,19)
+ return new Date(Math.min(86399,Math.ceil(ms/1000))*1000).toISOString().slice(11,19)
 }
 const hour=3600000
 type Ads={requestAd:(type:string,callbacks:{adStarted:()=>void,adFinished:()=>void,adError:()=>void})=>void}
@@ -531,7 +539,7 @@ function lobby(){
  const sp=page==='special'
  const opponents=botsOnly?'All opponents are bots.':'Empty seats fill with bots after 9 seconds.'
  const playLabel=botsOnly?'PLAY VS BOTS':'FIND MATCH'
- return '<div class="split">'+showcase(skin,false).replace(worlds[skin],'Arena · Desert Dash')+'<div class="rules"><h2>'+(sp?'Vault Rush':'Last runner standing')+'</h2><p>'+(sp?'Race to row 60. Farthest wins at 35s.':'Keep up or get snatched.')+' '+opponents+'</p><div class="sizes">'+[3,5,10].map(n=>btn('size'+n,n+'',''+(n===size?'gold':''))).join('')+' players</div><p>Win +'+size*5+' coins · Lose up to 5</p>'+startButton('start',playLabel)+'</div></div>'+(sp?'<h3>'+pix('special')+' Vault over traffic</h3><p>Auto-hop forward. Tap arrows or swipe sideways to steer. Down waits one hop. Lightning pads jump two roads. Crashes slow you down.</p>':'')
+ return '<div class="split">'+showcase(skin,false).replace(worlds[skin],'Arena · Desert Dash')+'<div class="rules"><h2>'+(sp?'Vault Rush':'Last runner standing')+'</h2><p>'+(sp?'Race to row 60. Farthest wins at 35s.':'Keep up or get snatched.')+' '+opponents+'</p><div class="sizes">'+[3,5,10].map(n=>btn('size'+n,n+'',''+(n===size?'gold':''))).join('')+' players</div><p>Win +'+size*5+' coins · Lose up to 5</p>'+startButton('start',playLabel)+'</div></div>'+(sp?'<h3>'+pix('special')+' Vault over traffic</h3><p>Release to hop. Left and right hop diagonally. Down hops in place. Lightning pads vault over traffic. Crashes slow you down.</p>':'')
 }
 function menu(){
  if(spinning)return
@@ -587,7 +595,7 @@ function connect(){
 function go(tab:string){
  if(mode==='queue'||mode==='run'&&online)send('leave')
  if(spinning)return
- dialog.close();mode='menu';page=tab;online=false;me=0;cam=cx=0;smooth.clear()
+ cancelPress();dialog.close();mode='menu';page=tab;online=false;me=0;cam=cx=0;smooth.clear()
  if(tab==='shop')pick=skin
  g=fresh(tab==='daily'?serverDay%5:['special','multi'].includes(tab)?0:skin)
  g.players[0].s=skin
@@ -596,7 +604,7 @@ function go(tab:string){
 }
 let prevCoins=0,prevItem=-10,prevDeath='',hudText='',reward=0
 function begin(net:boolean){
- mode='run';online=net;cam=0;cx=self().x;smooth.clear()
+ cancelPress();mode='run';online=net;cam=0;cx=self().x;smooth.clear()
  prevCoins=0;prevItem=-10;prevDeath=hudText=''
  ui.className='play'
  ui.innerHTML='<header><strong id="score"></strong><div><span id="count"></span>'+btn('pause',icon('pause'),'square',net?'Leave match':'Pause')+'</div></header><div id="cue"></div><div id="status"></div>'
@@ -616,7 +624,7 @@ function start(){
 }
 function finish(){
  if(mode!=='run')return
- dialog.close();mode='finish';ended=time;ui.innerHTML=''
+ cancelPress();dialog.close();mode='finish';ended=time;ui.innerHTML=''
  const p=self(),multi=g.players.length>1,win=multi&&p.place===1
  add('runs'+p.s,1)
  save('record'+p.s,Math.max(get('record'+p.s),p.score))
@@ -674,7 +682,8 @@ function action(k:string){
  if(k==='start')return start()
  if(k==='refresh'){connect();send('board');return}
  if(k==='pause'){
-  if(!online){mode='pause';self().q=[]}
+  cancelPress()
+  if(!online)mode='pause'
   modal('<h2>'+(online?'Leave match?':'Paused')+'</h2>'+(online?'<p>The game continues. Leaving forfeits this run.</p>':'')+sound()+' '+btn('leave','Leave')+' '+btn('close','Resume','gold'))
   return
  }
@@ -735,10 +744,19 @@ function action(k:string){
   ui.querySelector('.wallet')!.innerHTML=coins(cash())
   const track=ui.querySelector<HTMLElement>('.track')!
   track.insertAdjacentHTML('beforeend',Array.from({length:36},(_,j)=>card(j===31?winner:Math.floor(Math.random()*names.length))).join(''))
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
+  if(!reduced){
+   const blur=document.createElement('div')
+   blur.className='rush'
+   blur.innerHTML=[3,1,4,2,0,3,1,4,2,0].map(card).join('')
+   track.after(blur)
+   blur.animate([{opacity:1},{opacity:1,offset:.38},{opacity:0}],{duration:1500,fill:'forwards'}).finished.then(()=>blur.remove())
+  }
   track.animate([{transform:'translateX(-10%)'},{transform:'translateX(-90%)'}],{
-   duration:matchMedia('(prefers-reduced-motion: reduce)').matches?100:4200,easing:'cubic-bezier(.12,.63,.18,1)',fill:'forwards'
+   duration:reduced?100:4800,easing:'cubic-bezier(.065,.66,.19,1)',fill:'forwards'
   }).finished.then(()=>setTimeout(()=>{
-   spinning=false;ui.inert=false;filter=-1;menu();tone(440,1300,.4);detail(winner,true)
+   spinning=false;ui.inert=false;filter=-1;tone(440,1300,.4);detail(winner,true)
+   dialog.addEventListener('close',()=>{if(mode==='menu'&&page==='shop')menu()},{once:true})
   },450))
   return
  }
@@ -746,14 +764,23 @@ function action(k:string){
 }
 document.onclick=e=>{const b=(e.target as Element).closest('button');if(b&&!b.disabled)action(b.dataset.id!)}
 dialog.oncancel=e=>{e.preventDefault();if(!dialog.hasAttribute('data-ad'))action(['queue','result'].includes(mode)?'leave':'close')}
-function move(d:number){
+function startPress(next:NonNullable<typeof press>){
+ if(press||dialog.open)return false
  if(mode==='menu'&&page==='solo')start()
- if(mode!=='run'||dialog.open||self().death)return
+ if(mode!=='run'||self().death)return false
  activate()
+ press=next
+ return true
+}
+function release(d:number){
+ press=undefined
+ if(mode!=='run'||dialog.open||self().death||self().j||self().ice>Math.max(0,g.t))return
  if(g.type==='solo'&&g.t<0){g.t=0;ui.querySelector('.intro')?.remove()}
- if(online)send('input',d)
- else input(g,self(),d)
- if(d!==4)tone(245+self().s*45,455,.068)
+ if(g.t>=0&&(online?send('input',d):input(g,self(),d)))tone(245+self().s*45,455,.068)
+}
+function direction(code:string){
+ const index=['ArrowUp','ArrowRight','ArrowDown','ArrowLeft','KeyW','KeyD','KeyS','KeyA','Space'].indexOf(code)
+ return index<0?-1:index%4
 }
 window.onkeydown=e=>{
  if(dialog.open){
@@ -761,28 +788,42 @@ window.onkeydown=e=>{
   else if(mode==='result'&&e.key===' '){e.preventDefault();action('start')}
   return
  }
- if(e.key==='Escape'||e.key==='p'){if(mode==='run')action('pause');else if(mode==='menu')go(page==='daily'?'solo':'shop');return}
- const d=['ArrowUp','ArrowRight','ArrowDown','ArrowLeft','w','d','s','a'].indexOf(e.key)
- if(d>=0){
-  if(mode==='menu'&&page==='profile'&&d%2)action(d%4===1?'next':'prev')
-  else if(mode==='run'||page==='solo'){e.preventDefault();move(d%4)}
+ if(e.key==='Escape'||e.key==='p'){if(e.repeat)return;if(mode==='run')action('pause');else if(mode==='menu')go(page==='daily'?'solo':'shop');return}
+ const d=direction(e.code)
+ if(d<0||e.code==='Space'&&e.target instanceof HTMLButtonElement)return
+ if(mode==='menu'&&page==='profile'&&d%2){if(!e.repeat)action(d===1?'next':'prev');return}
+ if(mode==='run'||mode==='menu'&&page==='solo'){
+  e.preventDefault()
+  if(!e.repeat)startPress({key:e.code})
  }
- if(e.key==='f'&&mode==='run')move(4)
- if(e.key===' '&&!(e.target instanceof HTMLButtonElement)){e.preventDefault();move(0)}
 }
-let px=0,py=0
-renderer.domElement.onpointerdown=e=>{px=e.clientX;py=e.clientY;renderer.domElement.setPointerCapture(e.pointerId)}
-renderer.domElement.onpointerup=e=>{
- const a=e.clientX-px,b=e.clientY-py
- move(Math.max(Math.abs(a),Math.abs(b))<20?0:Math.abs(a)>Math.abs(b)?a>0?1:3:b>0?2:0)
+window.onkeyup=e=>{
+ if(press&&'key' in press&&press.key===e.code){
+  e.preventDefault();release(direction(e.code))
+ }
 }
-window.onblur=()=>{if(mode==='run'&&!online)action('pause')}
+const canvas=renderer.domElement
+canvas.onpointerdown=e=>{
+ if(e.isPrimary&&e.button===0&&startPress({pointer:e.pointerId,x:e.clientX,y:e.clientY}))canvas.setPointerCapture(e.pointerId)
+}
+canvas.onpointerup=e=>{
+ if(!press||!('pointer' in press)||press.pointer!==e.pointerId)return
+ const a=e.clientX-press.x,b=e.clientY-press.y
+ release(Math.max(Math.abs(a),Math.abs(b))<20?0:Math.abs(a)>Math.abs(b)?a>0?1:3:b>0?2:0)
+}
+canvas.onpointercancel=canvas.onlostpointercapture=e=>{
+ if(press&&'pointer' in press&&press.pointer===e.pointerId)cancelPress()
+}
+window.onblur=()=>{cancelPress();if(mode==='run'&&!online)action('pause')}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)cancelPress()})
 let stamp=day()
 setInterval(()=>{
  if(page==='shop'&&mode==='menu'){
   for(const i of [0,1]){
    const b=ui.querySelector<HTMLButtonElement>('[data-id=gift'+i+']')!
-   b.disabled=!!giftWait(i);b.textContent=b.disabled?clock(giftWait(i)):'Claim'
+   const wait=giftWait(i), label=wait?clock(wait):'Claim'
+   if(b.disabled!==!!wait)b.disabled=!!wait
+   if(b.textContent!==label)b.textContent=label
   }
  }
  if(stamp!==day()){stamp=day();if(mode==='menu')go(page)}
@@ -791,7 +832,7 @@ go('shop')
 let last=performance.now()
 renderer.setAnimationLoop(now=>{
  const dt=Math.max(0,Math.min(.06,(now-last)/1000));last=now
- if(mode==='pause')return
+ if(mode==='pause'||mode==='menu'&&page==='shop')return
  time+=dt
  if(mode==='menu'||mode==='queue')g.t+=dt
  if(mode==='run'){
