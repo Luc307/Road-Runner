@@ -551,9 +551,9 @@ const add=(k:string,v:number)=>save(k,get(k)+v)
 const cash=()=>get('coins')
 let page='shop',mode='menu',me=0,time=0,cam=0,cx=0,followRow=0,followX=0,ended=0,paid=0,online=false
 const held=new Map<string,number>()
-let nextMove=0
+let charge=0
 let pointer:{id:number,x:number,y:number}|undefined
-function cancelInput(){held.clear();pointer=undefined}
+function cancelInput(){held.clear();pointer=undefined;charge=0}
 function fresh(s:number,type='solo'){
  return game(Math.random()*2**32>>>0,s,type,[player(nickname,s)])
 }
@@ -570,6 +570,8 @@ function groundHeight(g:Game,row:number){
 function draw(dt:number){
  count=0
  const p=self(),menu=mode==='menu'||mode==='queue',multi=g.players.length>1
+ const charging=mode==='run'&&!dialog.open&&!p.death&&p.ice<=Math.max(0,g.t)&&(held.size>0||pointer!==undefined)
+ charge+=((charging?1:0)-charge)*(1-Math.exp(-30*dt))
  const ratio=innerWidth/innerHeight
  const zoom=g.t<0?.78+.22*Math.max(0,g.t+1):1
  const height=Math.min(24,Math.max(multi?12:9.7,(multi?10:7.5)/ratio),34/ratio)*zoom,width=height*ratio
@@ -634,7 +636,8 @@ function draw(dt:number){
   }
   if(!splash&&lift<14){
    const landing=.12*Math.max(0,1-(g.t-o.landed)/.075)
-   const stance=o.j?.91+hop*.17:1+.018*Math.sin(time*5)-landing
+   const squash=i===me&&!o.j?charge*.23:0
+   const stance=o.j?.91+hop*.17:1+.018*Math.sin(time*5)-Math.max(squash,landing)
    v.stance+=(stance-v.stance)*(1-Math.exp(-55*dt))
    at(x,z,ground+(dead?lift:jumpHeight),v.facing,dead&&!eagle?.13:v.stance,mascotSize[o.s])
    mascot(o.s)
@@ -765,7 +768,7 @@ function lobby(){
  const sp=page==='special'
  const opponents=botsOnly?'All opponents are bots.':'First runner sets the world. Bots join after 9 seconds.'
  const playLabel=botsOnly?'PLAY VS BOTS':'FIND MATCH'
- return '<div class="split">'+showcase(skin,false)+'<div class="rules"><h2>'+(sp?'Vault Rush':'Last runner standing')+'</h2><p>'+(sp?'Race to row 60. Farthest wins at 35s.':'Keep up or get snatched.')+' '+opponents+'</p><div class="sizes">'+[3,5,10].map(n=>btn('size'+n,n+'',''+(n===size?'gold':''))).join('')+' players</div><p>Win +'+size*5+' coins · Lose up to 5</p>'+startButton('start',playLabel)+'</div></div>'+(sp?'<h3>'+pix('special')+' Vault over traffic</h3><p>Tap or hold a direction to hop. Left and right hop diagonally. Down hops in place. Lightning pads vault over traffic. Crashes slow you down.</p>':'')
+ return '<div class="split">'+showcase(skin,false)+'<div class="rules"><h2>'+(sp?'Vault Rush':'Last runner standing')+'</h2><p>'+(sp?'Race to row 60. Farthest wins at 35s.':'Keep up or get snatched.')+' '+opponents+'</p><div class="sizes">'+[3,5,10].map(n=>btn('size'+n,n+'',''+(n===size?'gold':''))).join('')+' players</div><p>Win +'+size*5+' coins · Lose up to 5</p>'+startButton('start',playLabel)+'</div></div>'+(sp?'<h3>'+pix('special')+' Vault over traffic</h3><p>Press to charge and release to hop. Left and right hop diagonally. Down hops in place. Lightning pads vault over traffic. Crashes slow you down.</p>':'')
 }
 function menu(){
  if(spinning)return
@@ -1010,13 +1013,13 @@ function move(d:number){
 window.onkeydown=e=>{
  if(dialog.open){
   if(e.key==='Enter'&&dialog.querySelector('input'))action('save')
-  else if(mode==='result'&&e.key===' '){e.preventDefault();action('start')}
+  else if(mode==='result'&&e.key===' '&&!e.repeat){e.preventDefault();action('start')}
   return
  }
  const key=e.key.toLowerCase()
  if(key==='escape'||key==='p'){
   if(e.repeat)return
-  held.clear()
+  cancelInput()
   if(mode==='run')action('pause')
   else if(mode==='menu')go(page==='daily'?'solo':'shop')
   return
@@ -1027,31 +1030,30 @@ window.onkeydown=e=>{
  if(mode==='run'||mode==='menu'&&page==='solo'){
   e.preventDefault()
   if(e.repeat)return
-  move(direction%4)
   held.set(key,direction%4)
-  nextMove=time+.16
  }
 }
-window.onkeyup=e=>{held.delete(e.key.toLowerCase())}
+window.onkeyup=e=>{
+ const key=e.key.toLowerCase(),direction=held.get(key)
+ if(direction===undefined)return
+ e.preventDefault()
+ held.delete(key)
+ move(direction)
+}
 renderer.domElement.onpointerdown=e=>{
- if(pointer||e.button!==0)return
+ if(pointer||e.button!==0||dialog.open||mode!=='run'&&!(mode==='menu'&&page==='solo'))return
  pointer={id:e.pointerId,x:e.clientX,y:e.clientY}
  renderer.domElement.setPointerCapture(e.pointerId)
 }
-function swipe(e:PointerEvent){
- if(pointer?.id!==e.pointerId)return
- const x=e.clientX-pointer.x,y=e.clientY-pointer.y
- if(Math.max(Math.abs(x),Math.abs(y))<20)return
- pointer=undefined
- move(Math.abs(x)>Math.abs(y)?x>0?1:3:y>0?2:0)
-}
-renderer.domElement.onpointermove=swipe
 renderer.domElement.onpointerup=e=>{
  if(pointer?.id!==e.pointerId)return
- swipe(e)
- if(pointer){pointer=undefined;move(0)}
+ const x=e.clientX-pointer.x,y=e.clientY-pointer.y
+ pointer=undefined
+ move(Math.max(Math.abs(x),Math.abs(y))<20?0:Math.abs(x)>Math.abs(y)?x>0?1:3:y>0?2:0)
 }
-renderer.domElement.onlostpointercapture=e=>{if(pointer?.id===e.pointerId)pointer=undefined}
+renderer.domElement.onpointercancel=renderer.domElement.onlostpointercapture=e=>{
+ if(pointer?.id===e.pointerId)pointer=undefined
+}
 window.onblur=()=>{cancelInput();if(mode==='run'&&!online)action('pause')}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)cancelInput()})
 let stamp=day()
@@ -1074,11 +1076,6 @@ renderer.setAnimationLoop(now=>{
  time+=dt
  if(mode==='menu'||mode==='queue')g.t+=dt
  if(mode==='run'){
-  const direction=[...held.values()].at(-1)
-  if(direction!==undefined&&time>=nextMove){
-   move(direction)
-   nextMove=time+(g.type==='special'?.23:.1)
-  }
   if(!online){
    const steps=Math.ceil(dt*90)
    for(let i=0;i<steps;i++)step(g,dt/steps)

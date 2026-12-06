@@ -2,7 +2,7 @@
 
 **Road Runner** is a 3D browser game built with TypeScript, Three.js, and Vite. Cross roads and rivers, dodge obstacles, and collect coins.
 
-- **Classic** is the single-player mode. Press arrows, WASD, or space to hop immediately. Hold a key to keep moving, or tap or swipe with a finger or mouse.
+- **Classic** is the single-player mode. Press an arrow, WASD, or space to charge. Release for one hop. Tap or swipe with a finger or mouse to hop on release.
 - **Daily Compete** has a leaderboard and a course that changes at 00:00 UTC.
 - **Multiplayer** and **Vault Rush** offer races for 3, 5, or 10 players. Bots fill empty slots. Vault Rush is a 60-row race. Hop diagonally with Left or Right, hop in place with Down, and ride reusable lightning pads over traffic. Crashes cost time. At 35 seconds the farthest runner wins. Equal finishes share a place.
 
