@@ -1,5 +1,8 @@
 import * as T from 'three'
 import './style.css'
+import {landProp,landTraffic,landRail,landPlatform} from './land-assets'
+import {drawParkAlpineProp,drawParkAlpineRoad,drawParkAlpineRail,drawLiftCable,drawMouflon} from './park-alpine-assets'
+import {shark,oceanProp,oceanTraffic,oceanPlatform,blueWhale,oceanWarning} from './ocean-assets'
 
 const renderer=new T.WebGLRenderer({antialias:true,alpha:true})
 renderer.setPixelRatio(Math.min(devicePixelRatio,2))
@@ -45,8 +48,8 @@ const white=0xfffdf2,black=0x222035,gold=0xffcb22,red=0xff423a
 import {names,worlds,finishRow,raceLimit,mod,cutoff,game,player,fillRace,step,input,getLane,near,type Lane,type Game} from './game'
 
 const botsOnly=import.meta.env.MODE==='sites'
-const mascotSize=[.64,.72,1.15,.88,1.57]
-const mascotHeight=[1.49,.94,1.30,1.02,1.02]
+const mascotSize=[.64,.72,1.05,.88,.93]
+const mascotHeight=[1.49,.94,1.30,1.02,.68]
 function mascot(s:number){
  const blue=0x2861dd,sky=0x60bcff,navy=0x283f9d,orange=0xffa21c
  const pair=(c:number,x:number,y:number,z:number,w:number,h:number,d:number)=>{
@@ -93,208 +96,34 @@ function mascot(s:number){
   box(0x514758,0,.82,.501,.362,.18,.22)
   box(black,0,.3,-.404,.073,.36,.09)
  }else if(s===3){
-  const fur=0xad5936,horn=0xf0b865
-  for(const z of [-.23,.2]){
-   pair(black,.133,0,z,.125,.13,.14)
-   pair(fur,.133,.11,z,.11,.25,.12)
-  }
-  box(fur,0,.29,0,.42,.39,.65)
-  box(white,0,.45,-.09,.43,.24,.21)
-  box(white,0,.49,-.36,.13,.14,.14)
-  box(0x613832,0,.44,.24,.39,.52,.35)
-  box(white,0,.63,.46,.28,.18,.18)
-  box(black,0,.735,.54,.19,.07,.06)
-  pair(black,.16,.83,.415,.055,.069,.04)
-  pair(horn,.215,.93,.26,.23,.13,.19)
-  pair(horn,.306,.97,.117,.134,.14,.32)
-  pair(0xda924f,.31,.71,-.02,.13,.29,.13)
-  pair(horn,.31,.67,.093,.12,.11,.24)
-  pair(0xffda8a,.31,.75,.18,.094,.11,.091)
+  drawMouflon(box)
  }else{
-  pair(0xa6aeca,.17,0,0,.22,.31,.35)
-  box(white,0,.225,0,.59,.71,.49)
-  box(0xadb8d0,0,.312,-.31,.46,.45,.18)
-  box(white,0,.542,0,.676,.48,.59)
-  pair(white,.33,.25,0,.151,.28,.21)
-  pair(red,.33,.41,0,.155,.06,.215)
-  box(blue,0,.344,.25,.25,.137,.04)
-  box(red,.062,.38,.28,.05,.061,.02)
-  box(black,0,.57,.274,.562,.305,.14)
-  box(0xf69820,0,.616,.342,.462,.217,.08)
-  box(0xffdc66,.088,.75,.388,.19,.051,.019)
+  shark(box)
  }
 }
-const land=[0xffcc87,0xafe268,0xf1d467,0xcef0ed,0xbcbddd]
-const tint=[0xf6b571,0x9ad357,0xe3bf54,0xafe0d7,0xa6a7ce]
-const river=[0x38cbd9,0x57cafd,0x2caeb2,0x54badc,0x363358]
+const land=[0xffcc87,0xafe268,0xf1d467,0x85ab72,0x8ad2b9]
+const tint=[0xf6b571,0x9ad357,0xe3bf54,0x769d65,0x79c4af]
+const river=[0x38cbd9,0x57cafd,0x2caeb2,0x54badc,0x247992]
 function prop(s:number,i:number,b:number,n=1){
- // Dimensions in tenths of a tile
- const p=(c:number,y:number,w:number,h:number,d=w,x=0,z=0)=>box(c,i+x/10,y/10,z/10,w/10,h/10,d/10)
- const rock=[0xcc6946,0x849493,0xb57142,0x6985a0,0x716e9e][s]
- const cap=[0xf68d53,0xadc5ab,0xd59554,white,0x9997c3][s]
- const leaf=[0x319975,0x5caf43,0x899732,0x217870,0x6edf9d][s]
- const wood=0x814838,pink=0xff6889,blue=0x396bba,ice=0x81e4ff
- const eyes=(y:number,z:number)=>{for(const x of [-1.3,1.3])p(black,y,.7,.9,.4,x,z)}
- p([0xd49660,0x80af49,0xbd9843,0x81b5bf,0x8482ac][s],.02,11,.05,6,2,1)
- if(Math.abs(i)>=11&&b===1){
-  const h=17+n
-  if(s===1){
-   p(blue,0,10,h,9);p(black,h,7,3)
-   for(let j=3;j<h-2;j+=5)p(ice,j,8,2,9.2)
-  }else if(s===2){
-   p(wood,0,7,h);p(leaf,h,19,5,12);p(0xb5bc40,h+5,11,3,9,-2)
-  }else if(s===4){
-   p(red,0,11,6,4);p(white,2,7,h);p(blue,h-6,4,4,7.2)
-   p(red,h+2,5,4);p(red,h+6,3,3)
-  }else{
-   p(rock,0,14,h*.5,11);p(rock,h*.5,9,h*.5,8)
-   p(cap,h,s?8:12,5,9);p(cap,h+5,s?4:10,3,6)
-  }
- }else if(b<2){
-  p(rock,0,7,4+b*3,6);p(cap,4+b*3,5,2,5,-.6)
-  p(cap,0,3,2,3,3,2)
- }else if(s===0){
-  if(b<5){
-   const h=5+b*2
-   p(leaf,0,3,h);p(0x67c675,0,.5,h,.2,-.6,1.5)
-   for(const x of [-3,3]){
-    p(leaf,h/2+x/2,2,1.6,2,x*.67)
-    p(leaf,h/2+x/2,1.6,4,2,x)
-   }
-   if(b===3)p(pink,h,2,1)
-  }else if(b<7){
-   p(leaf,0,6,6);p(b===5?pink:gold,6,3,2);eyes(3,3)
-   p(black,2,1,.4,.3,0,3)
-  }else if(b===7){
-   p(white,0,5,4);eyes(2,2.5);p(white,0,3,2,3,0,3)
-   for(const x of [-3,3])p(wood,2,1.4,4,2,x)
-  }else{
-   p(rock,0,6,7);p(cap,3,6.2,1);p(cap,7,8,b-5,6)
-  }
- }else if(s===1){
-  if(b<5){
-   const c=b===4?0xff99ba:leaf
-   p(wood,0,2,6);p(c,5,8,b+3,7);p(b===4?0xffc2ce:0x91cf44,8+b,6,3,5,-.6)
-  }else if(b===5){
-   for(const x of [-3,3])p(black,0,1,3,4,x)
-   p(wood,3,9,1,4);p(0xd48746,4,9,3,1,0,-1.6)
-  }else if(b===6){
-   p(black,0,4,2);p(black,2,1,10);p(0xffee9b,12,3,3);p(black,15,4,1)
-  }else if(b===7){
-   p(red,0,4,6);p(red,3,7,2,2);p(red,6,5,1);p(gold,7,2,1)
-  }else if(b===8){
-   p(leaf,0,8,5,6)
-   for(const x of [-2,0,2])p(x?pink:white,5,1,1,1,x,x?1:-1)
-  }else{
-   p(0x395e62,0,6,6);p(black,6,7,1);p(rock,7,4,3);eyes(8,2);p(gold,7,1,1,2,0,2)
-  }
- }else if(s===2){
-  if(b<5){
-   const h=5+b
-   p(wood,0,b===4?5:2,h);p(wood,h-2,6,2,2)
-   p(leaf,h,11,3,7);p(0xb6ba42,h+3,7,2,6,-1)
-  }else if(b===5){
-   p(rock,0,7,5);p(rock,5,4,5);p(rock,10,2,3);p(wood,0,2,2,1,0,3.5)
-  }else if(b===6||b===7){
-   p(wood,0,7,3);p(cap,2,3,b);p(cap,b+1,5,3,4)
-   p(white,3,2,3,1,0,1.5);eyes(b+2,2);p(black,b+1,1,1,1,0,2)
-   if(b===7){p(wood,11,7,1,6);p(wood,12,4,2)}
-  }else{
-   for(const x of [-2,0,2])p(x?leaf:0xb2b538,0,3,x?4:6,5,x)
-   if(b===9)p(gold,6,2,2)
-  }
- }else if(s===3){
-  if(b<5){
-   p(wood,0,2,4)
-   for(let j=0;j<3;j++){
-    p(leaf,3+j*b,8-j*2,b)
-    p(white,3+(j+1)*b-.5,8.2-j*2,1)
-   }
-  }else if(b===5){
-   p(white,0,6,5);p(red,5,5,1);p(white,6,4,4);eyes(8,2)
-   p(0xff8127,7,1,1,2,0,3);p(black,10,6,1);p(black,11,4,2)
-  }else if(b===6){
-   p(wood,0,2,10);p(red,6,7,5,2.2)
-   p(white,7,1,3,2.3);p(white,8,3,1,2.4)
-  }else if(b===7){
-   p(wood,0,7,4,6);p(gold,1,2,2,6.2)
-   for(let j=0;j<3;j++)p(white,4+j,9-j*3,1,8)
-   p(rock,5,1,3,1,2)
-  }else{
-   for(const x of [-2,0,2])p(x?ice:white,0,2.5,x?4+x:b,4,x,x/2)
-  }
- }else if(b===2||b===3){
-  p(rock,0,7,3);p(black,3,5,.2)
-  for(const x of [-3,3]){p(cap,3,1,1,7,x);p(cap,3,5,1,1,0,x)}
-  if(b===3){p(leaf,3,4,4);eyes(5,2)}
- }else if(b===4){
-  p(cap,0,6,3);p(white,3,.6,10,.6,-2)
-  p(blue,9,5,3,.4,.5);p(gold,10,1,1,.5)
- }else if(b===5){
-  p(white,0,5,7);p(rock,7,.8,5);p(red,12,1.5,1.5);p(blue,5,10,.6,4)
- }else if(b===6){
-  p(black,0,7,3,5);p(white,2,5,3,6);p(rock,5,1,3)
-  p(black,8,4,2,2);p(ice,8.5,3,1,2.1)
- }else if(b===7){
-  p(black,0,5,3);p(cap,3,9,2,7);p(ice,5,5,3)
-  for(const x of [-3,0,3])p(leaf,3.5,1,1,.4,x,3.5)
- }else{
-  for(const x of [-2,0,2])p(x?blue:b===8?ice:pink,0,2.5,x?5+x:10,3,x,x/2)
- }
-}
-const paint=[0xff5945,0x17bbed,0x8661ee,0xffcc24,0x97c655,0x2786dc]
-function car(c:number,truck:boolean){
- const length=truck?3:1.72
- box(0x282d40,0,.06,0,length-.08,.19,.72)
- box(c,0,.19,0,length,.31,.79)
- const x=truck?1:-.08
- box(0x354365,x,.5,0,.89,.31,.68)
- box(truck?c:white,x,.79,0,.92,.09,.71)
- if(truck){
-  if(g.theme===1){
-   box(c,-.52,.38,0,1.94,.5,.79)
-   for(let k=0;k<5;k++)box(0x354365,-1.26+k*.37,.53,0,.31,.26,.8)
-   box(white,-.51,.88,0,1.94,.07,.8)
-  }else{
-   for(const k of [-1.12,-.51,.1]){
-    box(g.theme===4?0x8399bb:0xb37e51,k,.5,0,.58,.45,.65)
-    box(g.theme===4?0x5aeaff:0xffcc88,k,.5,0,.09,.46,.66)
-   }
-  }
- }else if(g.theme===1&&c===paint[3])box(gold,x,.88,0,.22,.12,.31)
- if(g.theme===4){
-  box(0x62e8ff,0,.35,0,length,.05,.8)
-  box(black,x,.88,0,.04,.25,.04)
-  box(red,x,1.1,0,.09,.09,.09)
- }else if(g.theme===3){
-  box(gold,x,.88,0,.19,.1,.44)
-  box(0xffad32,length/2-.04,.03,0,.1,.25,.91)
-  for(const i of [-1,1])box(0x383e50,0,.02,i*.37,length-.32,.26,.13)
- }
- for(const i of [-1,1]){
-  for(const k of [-.42,-.1,.42])box(truck?c:0xe4e6fa,x+k,.5,i*.34,.06,.29,.04)
-  box(0xfff4ab,length/2,.31,i*.255,.04,.115,.16)
-  box(red,-length/2,.31,i*.255,.04,.11,.15)
-  for(const j of [-1,1]){
-   box(black,j*(length/2-.33),0,i*.37,.32,.32,.14)
-   box(0xb4bdd4,j*(length/2-.33),.104,i*.445,.115,.115,.016)
-  }
- }
+ if(s===4)oceanProp(box,i,b,n)
+ else if(s===1||s===3)drawParkAlpineProp(box,s,i,b,n)
+ else landProp(box,s,i,b,n)
 }
 function scenery(r:number,l:Lane,lo:number,hi:number){
  const s=g.theme,nearest=(l:Lane,x:number)=>near(l,x,g.t+(g.done?time-ended:0))
  const {kind,blocks,seed}=l
  const grass=kind==='g',water=kind==='w'
  at(0,-r)
- box(grass?(r%2?land[s]:tint[s]):water?river[s]:kind==='l'?0x928b89:[0xc88251,0x505568,0x956745,0x819ab6,0x665e85][s],0,-.44,0,90,grass?.44:water?.28:.38,1)
+ box(grass?(r%2?land[s]:tint[s]):water?river[s]:kind==='l'?[0xbc986e,0x958f88,0x928b89,0xbdd2bd,0x358c9c][s]:[0xe9b275,0x505568,0xb18a54,0xcadcd7,0x48a4a8][s],0,-.44,0,90,grass?.44:water?.28:.38,1)
  if(grass){
   for(let i=lo;i<=hi;i++){
    const b=blocks.get(i),n=mod(i*71+seed,19)
+   if(s===3&&mod(i+Math.floor(seed/4),11)<3)box(0xe4f0e6,i,.001,.04,.96,.012,.72)
    if(b!==undefined){
     prop(s,i,b,n)
    }else if(n<5&&s!==1){
     box(tint[s],i+.24,0,.19,.24,.022,.13)
-    if(n<2)box([0xee9157,0,0xad9437,white,0x8586ab][s],i+.14,0,.22,.1,s===2?.22:.05,.11)
+    if(n<2)box([0xee9157,0,0xad9437,white,0xa5dcc5][s],i+.14,0,.22,.1,s===2?.22:.05,.11)
    }else if(n<5){
     box(0x98c646,i+.22,0,.23,.19,.04,.1)
     box(0x86b53b,i+.14,0,.19,.07,.12,.08)
@@ -303,21 +132,25 @@ function scenery(r:number,l:Lane,lo:number,hi:number){
   }
  }else{
   if(kind==='r'){
-   if(s===1||s===4){
+   if(s===1){
     if(getLane(g,r-1)?.kind==='r')
      for(let i=lo;i<=hi;i++)if(i%2===0)box(s===1?0xffe89f:0x97deff,i,-.059,.5,1,.004,.06)
-   }else for(const z of [-.31,.31])box([0xb97548,0,0x895b39,0xa0bbd2][s],0,-.059,z,90,.003,.11)
+   }else if(s!==4)for(const z of [-.31,.31])box([0xb97548,0,0x895b39,0xa0bbd2][s],0,-.059,z,90,.003,.11)
   }
   if(water)for(let i=lo;i<=hi;i++){
    if(s===4){
-    for(let j=0;j<3;j++)box((i+j)%2?white:0x8565d3,i+j*.28,-.159,Math.sin(i*17+j)*.4,.035,.005,.035)
+    for(let j=0;j<3;j++)box((i+j)%2?white:0x94d8c8,i+j*.28,-.159,Math.sin(i*17+j)*.4,.035,.005,.035)
    }else if(mod(i+seed,3)===0)box(0xdafaff,i+.16*Math.sin(time*2+i),-.159,.1,.31,.005,.68)
   }
   if(kind==='l'){
-   for(let i=lo;i<=hi;i+=.5)box(0x655458,i,-.06,0,.19,.04,.87)
-   for(const z of [-.27,.27])box(0xc4c5d1,0,-.02,z,90,.06,.07)
+   if(s===3)drawLiftCable(box,lo,hi)
+   else if(s!==4){
+    for(let i=lo;i<=hi;i+=.5)box(0x655458,i,-.06,0,.19,.04,.87)
+    for(const z of [-.27,.27])box(0xc4c5d1,0,-.02,z,90,.06,.07)
+   }
    const lamp=crossingLamp(l,g.t+(g.done?time-ended:0))
    for(const i of [-7.5,-3.5,.5,4.5,8.5]){
+    if(s===4){if(lamp>=0)oceanWarning(box,i,time);continue}
     box(black,i,0,-.57,.08,.9,.08)
     box(black,i,.75,-.57,.41,.23,.13)
     for(const j of [0,1])box(lamp===j?0xff3025:0x592636,i-.1+j*.2,.8,-.49,.15,.15,.09)
@@ -328,68 +161,28 @@ function scenery(r:number,l:Lane,lo:number,hi:number){
     }
    }
   }
-  for(let x=nearest(l,lo-10);x<hi+10;x+=l.gap){
-   if(kind!=='l'&&(x<lo-2||x>hi+2))continue
-   at(x,-r)
+  for(let x=nearest(l,lo-l.length);x<hi+l.length;x+=l.gap){
+   if(x+l.length/2<lo||x-l.length/2>hi)continue
+   at(x,-r,water||kind==='l'?0:-.05,l.speed<0?Math.PI:0)
    if(water){
-    box(s===4?0x191b36:0x258faf,.18,-.158,.06,3.56,.01,.78)
-    if(s===1&&r%2===0){
-     for(const k of [-1,0,1]){
-      box(0x25ac68,k*1.12,-.15,0,1.1,.2,.72)
-      box(0x51d779,k*1.12,.05,0,.87,.01,.76)
-     }
-     box(0xff92ce,-1.25,.06,.23,.2,.09,.17)
-     box(gold,-1.25,.15,.23,.08,.05,.08)
-     continue
-    }
-    if(s===0){
-     for(const z of [-.27,-.09,.09,.27])box(0xeeb560,0,-.14,z,3.4,.19,.17)
-     for(const k of [-1.16,1.16])box(0x995439,k,-.12,0,.1,.18,.74)
-    }else if(s===3){
-     box(0x83dbed,0,-.15,0,3.4,.17,.71)
-     box(0xe4fbff,0,.02,0,3.35,.03,.61)
-     box(0xe4fbff,.1,.02,0,2.89,.029,.8)
-    }else if(s===4){
-     box(0x8292bc,0,-.14,0,3.4,.18,.76)
-     for(let k=-2;k<=2;k++)box(0xcbd5ea,k*.66,.04,0,.62,.01,.59)
-     for(const z of [-.34,.34])box(0x55ebff,0,.04,z,3.16,.01,.05)
-    }else{
-     box(0x995538,0,-.15,0,3.4,.2,.73)
-     for(let i=-2;i<=2;i++)box(0x80412f,i*.61,.05,i%2*.16,.39,.004,.11)
-     for(const k of [-1.7,1.7])box(0xe8b176,k,-.14,0,.01,.16,.59)
+    if(s===4)oceanPlatform(box,l.platform==='lily'?1:l.variant,l.length)
+    else if(l.platform==='ice'){
+     box(0x86d4e0,0,-.15,0,l.length,.19,.78)
+     box(0xe4fbff,0,.04,0,l.length-.06,.02,.68)
+    }else if(l.platform!=='reef'){
+     const snap=l.platform==='crocodile'&&g.players.some(p=>p.death==='Chomp!'&&p.r===r&&Math.abs(p.x-x)<l.length)
+     landPlatform(box,l.platform,l.length,time,s,snap)
     }
    }else if(kind==='l'){
-    for(let j=-2;j<=2;j++){
-     at(x+Math.sign(l.speed)*j*3.6,-r,0,l.speed>0?0:Math.PI)
-     wagon(s,j,l.color)
-    }
+    if(s===4)blueWhale(box,l.length,time)
+    else if(s===1||s===3)drawParkAlpineRail(box,s,l.length)
+    else landRail(box,s,l.length,time)
    }else{
-    box([0x945139,0x373b4d,0x6e4532,0x597196,0x443f62][s],.15,-.054,.04,l.truck?3.24:1.94,.006,.79)
-    at(x,-r,-.05,l.speed>0?0:Math.PI)
-    if(s===0&&!l.truck){
-     for(const side of [-1,1]){
-      const spin=side-g.t*Math.abs(l.speed)/.43
-      const cx=side*.43,cy=.43+.06*Math.abs(Math.sin(spin))
-      box(0x854521,cx,cy-.22,0,.46,.44,.42)
-      for(let j=0;j<24;j++){
-       const a=spin+j*Math.PI/6,outer=j<12,radius=outer?.34:.21
-       const z=(outer?.13:.28)*(j%2?1:-1)
-       box([0xffda74,0xb46725,0xf5a833,0x9d5325,0xe99a35][j%5],
-        cx+Math.cos(a)*radius,cy+Math.sin(a)*radius-.09,z,.18,.18,outer?.34:.14)
-      }
-     }
-    }else if(s===2&&!l.truck){
-     box(0x75493d,0,.29,0,1.28,.59,.65)
-     box(0x4c3236,.53,.42,0,.58,.51,.66)
-     for(const z of [-.28,.28]){
-      box(white,.63,.88,z,.11,.24,.11)
-      box(black,.71,.69,z*1.19,.08,.08,.02)
-      for(const a of [-1,1])box(0x473238,a*.41+Math.sin(time*18+a+z*6)*.12,0,z*.8,.17,.38,.16)
-     }
-    }else{
-     car([0x38bec0,paint[l.color],0xaab35c,l.color%2?red:0xff7629,white][s],l.truck)
-     if(s===2)box(0x69553b,1,.88,0,.77,.12,.6)
-    }
+    const index=Math.round((x-l.offset-l.speed*(g.t+(g.done?time-ended:0)))/l.gap)
+    const variant=mod(l.variant+index*17,1000)
+    if(s===4)oceanTraffic(box,variant,l.length,time)
+    else if(s===1||s===3)drawParkAlpineRoad(box,s,variant,l.length,time)
+    else landTraffic(box,s,variant,l.length,time)
    }
   }
  }
@@ -444,58 +237,6 @@ function icon(k:string){
 const logo='<div class="logo">ROAD<br><em>RUNNER</em></div>'
 
 
-// Local +X always points towards the engine.
-function wagon(s:number,j:number,color:number){
- const body=[0x833629,0x16836f,0x826337,0xd43236,0xdfeafa][s]
- const trim=[0xffb448,0xffde8a,0xf1bc44,white,0x37edff][s]
- const glass=0x234259
- box(black,0,.13,0,3.5,.21,.82)
- for(const x of [-1.18,-.74,.74,1.18]){
-  box(black,x,.04,0,.32,.28,.88)
-  box(s===0?body:glass,x,.11,0,.16,.14,.9)
- }
- if(s===0&&j===2){
-  box(black,.48,.34,0,2.24,.63,.7)
-  for(const x of [-.36,.44,1.42])box(trim,x,.34,0,.07,.66,.73)
-  box(black,1,.9,0,.26,.49,.26)
-  box(black,1,1.3,0,.39,.17,.39)
-  box(body,-1.13,.32,0,1.16,.96,.86)
-  box(glass,-1.1,.78,0,.69,.39,.87)
-  box(black,-1.1,1.28,0,1.29,.13,.9)
-  box(trim,1.65,.62,0,.14,.25,.25)
-  for(let k=0;k<5;k++){
-   const u=mod(k/5+g.t*2,1),d=.19+u*.25
-   box(0xffebce,1-u*2.4,1.47+u*.55,0,d,d,d)
-  }
-  return
- }
- if((s===0||s===2)&&j!==2&&j!==-2){
-  box(body,0,.32,0,3.48,.48,.87)
-  for(let k=-2;k<=2;k++){
-   box(trim,k*.66,.34,0,.05,.46,.89)
-   const coal=s===0&&j===1
-   box(coal?black:[0xe3a346,0xb87640,0xb24a32][mod(color+j,3)],k*.65,.8,0,.61,coal?.13+.06*(k*k%3):.39,.69)
-   if(!coal)box(0x704438,k*.65,.8,0,.07,.4,.7)
-  }
-  return
- }
- box(body,0,.32,0,3.48,.72,.86)
- box(trim,0,.48,0,3.49,.09,.88)
- box(s===0?black:s===1?trim:white,0,1.04,0,3.5,.12,.88)
- for(let k=-2;k<=2;k++){
-  box(glass,k*.65,.63,0,s===4?.64:.51,.34,.88)
-  box(0x629bb3,k*.65,.89,0,.47,.07,.89)
- }
- if(j===2){
-  box(glass,1.74,.63,0,.02,.35,.73)
-  for(const z of [-.28,.28])box(trim,1.74,.37,z,.02,.13,.12)
- }
- if(s===4)box(glass,0,1.16,0,2.6,.08,.57)
- if((s===1||s===3)&&j%2===0){
-  box(black,0,1.16,0,.09,.27,.09)
-  box(black,0,1.42,0,.12,.05,.63)
- }
-}
 function render(){
  pools.instanceMatrix.needsUpdate=true
  mesh.count=count
@@ -567,6 +308,9 @@ function groundHeight(g:Game,row:number){
  const k=getLane(g,row).kind
  return k==='w'||k==='l'?.06:k==='r'?-.044:.013
 }
+function viewHeight(ratio:number,multi:boolean){
+ return Math.min(24,Math.max(multi?12:9.7,(multi?10:7.5)/ratio),34/ratio)
+}
 function draw(dt:number){
  count=0
  const p=self(),menu=mode==='menu'||mode==='queue',multi=g.players.length>1
@@ -574,15 +318,15 @@ function draw(dt:number){
  charge+=((charging?1:0)-charge)*(1-Math.exp(-30*dt))
  const ratio=innerWidth/innerHeight
  const zoom=g.t<0?.78+.22*Math.max(0,g.t+1):1
- const height=Math.min(24,Math.max(multi?12:9.7,(multi?10:7.5)/ratio),34/ratio)*zoom,width=height*ratio
+ const height=viewHeight(ratio,multi)*zoom,width=height*ratio
  const watch=p.death&&!g.done&&g.t-p.at>1.3?g.players.find(o=>!o.death)||p:p
  const follow=1-Math.exp(-10*dt)
  followRow+=(watch.r-followRow)*follow;followX+=(watch.x-followX)*follow
  cam+=(followRow-cam)*follow;cx+=(followX-cx)*follow
  const offset=height*(menu?.16:.22),tx=cx-offset*.32
  // Match the cutoff to the bottom of the tilted camera at the runner's column.
- const edgeCenter=cutoff(g)+height*.5/verticalPerRow-.32*(watch.x-tx)
- const tz=-Math.max(cam+offset,menu?-Infinity:edgeCenter)
+ const edgeCenter=cutoff(g)+height*.46/verticalPerRow-.32*(watch.x-tx)
+ const tz=menu||g.type==='special'?-(cam+offset):multi?-Math.max(cam+offset,edgeCenter):-edgeCenter
  view(width,height,tx,0,tz)
  camera.updateMatrixWorld()
  const bound=width*.5+height*.25+3
@@ -617,7 +361,8 @@ function draw(dt:number){
   v.lift+=(hop*(o.vault?2:.39)-v.lift)*(1-Math.exp(-45*dt))
   const jumpHeight=v.lift
   if(dead&&t>1.25&&multi)return
-  const eagle=dead==='Snatched!'||dead==='Left behind!',splash=dead==='Splash!',lift=eagle?Math.max(0,t)*10:0
+  const eagle=dead==='Snatched!'||dead==='Left behind!',splash=dead==='Splash!',bitten=dead==='Chomp!'
+  const escape=eagle?Math.max(0,t-.28):0,lift=escape*3.2
   const k=getLane(g,Math.round(o.r)).kind
   const row=Math.floor(v.r),floor=groundHeight(g,row)
   const ground=floor+(groundHeight(g,row+1)-floor)*(v.r-row)
@@ -634,22 +379,23 @@ function draw(dt:number){
    at(x,z,ground,v.facing)
    for(const d of [-1,1])box(g.theme>=3?0x81faff:0xffebc5,d*.17,.06+(1-o.j)*.12,-.67+o.j*.33,.08,.07,.09)
   }
-  if(!splash&&lift<14){
+  if(!splash&&(!bitten||t<.22)&&escape<1.6){
    const landing=.12*Math.max(0,1-(g.t-o.landed)/.075)
    const squash=i===me&&!o.j?charge*.23:0
    const stance=o.j?.91+hop*.17:1+.018*Math.sin(time*5)-Math.max(squash,landing)
    v.stance+=(stance-v.stance)*(1-Math.exp(-55*dt))
-   at(x,z,ground+(dead?lift:jumpHeight),v.facing,dead&&!eagle?.13:v.stance,mascotSize[o.s])
+   at(x+escape*11,z-escape*4,ground+(dead?lift:jumpHeight),v.facing,dead&&!eagle?.13:v.stance,mascotSize[o.s])
    mascot(o.s)
   }
   if(dead&&!eagle&&t<.72){
    at(x,z)
    for(let j=0;j<22;j++)box(splash?0x9ceeff:j%4?white:gold,Math.cos(j*4)*t*2,t*(4+j%4)-10*t*t,Math.sin(j*4)*t*2,.1,.11,.1)
   }
-  if(eagle&&lift<14){
-   at(x,z,1+lift,Math.PI)
+  if(eagle&&escape<1.6){
+   const flight=t-.28
+   at(x+flight*11,z-flight*4,1+(flight<0?-flight*4:lift),-Math.atan2(11,4))
    box(0x734936,0,0,0,.8,.55,1.3)
-   for(const d of [-1,1])for(let j=0;j<5;j++)box(j>3?0x48322f:0x694130,d*(.5+j*.37),.26+j*.15*Math.sin(t*19),j*.04,.4,.22,.84-j*.053)
+   for(const d of [-1,1])for(let j=0;j<5;j++)box(j>3?0x48322f:0x694130,d*(.5+j*.37),.26+j*.15*Math.sin(t*9),j*.04,.4,.22,.84-j*.053)
    for(const side of [-1,1])box(gold,side*.24,-.21,0,.13,.24,.29)
    box(white,0,.16,-.7,.65,.5,.61)
    box(gold,0,.16,-1.07,.37,.21,.27)
@@ -834,6 +580,10 @@ function go(tab:string){
 let prevCoins=0,prevItem=-10,prevDeath='',hudText='',reward=0
 function begin(net:boolean){
  cancelInput();mode='run';online=net;cam=followRow=self().r;cx=followX=self().x;smooth.clear()
+ if(!net&&g.players.length===1){
+  g.trail=viewHeight(innerWidth/innerHeight,false)*.30/verticalPerRow
+  g.edge=self().r-g.trail
+ }
  prevCoins=0;prevItem=-10;prevDeath=hudText=''
  ui.className='play'
  ui.innerHTML='<header><strong id="score"></strong><div><span id="count"></span>'+btn('pause',icon('pause'),'square',net?'Leave match':'Pause')+'</div></header><div id="cue"></div><div id="status"></div>'

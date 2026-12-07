@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import {game,player,step,getLane,lane,input,hit,cutoff} from '../src/game.ts'
+import {game,player,step,getLane,lane,input,hit,cutoff,near} from '../src/game.ts'
 
 {
  const p=player('A',0),g=game(42,0,'solo',[p])
@@ -45,9 +45,10 @@ for(const type of ['solo','multi','special']){
 for(let s=0;s<5;s++){
  const p=player('A',s),g=game(42,0,'solo',[p])
  const road=getLane(g,2)
- assert.equal(road.kind,'r')
+ road.kind='r'
+ road.length=2
  road.speed=0
- road.offset=.99
+ road.offset=1.10
  p.r=2
  step(g,.01)
  assert.equal(p.death,'','Every skin survives the same close pass')
@@ -61,6 +62,7 @@ for(let s=0;s<5;s++){
  g.t=2
  p.r=p.score=1
  const road=getLane(g,2)
+ road.kind='r'
  road.speed=16
  road.offset=-road.speed*(g.t+.09)
  step(g,1/90)
@@ -105,7 +107,7 @@ for(let s=0;s<5;s++){
  const d=game(100,s,'daily',[player('A',s)])
  for(let r=0;r<80;r++)assert.deepEqual(lane(d,r),lane({...d,t:30},r))
  while(cutoff(d)<-.02){step(d,.01);assert.ok(!d.players[0].death)}
- step(d,.03)
+ step(d,.05)
  assert.equal(d.players[0].death,'Snatched!')
 }
 for(const type of ['multi','special'])for(const size of [3,5,10]){
@@ -130,9 +132,9 @@ for(let theme=0;theme<5;theme++){
    const l=lane(g,r)
    for(const prop of l.blocks.values())props.add(prop)
    streak=l.kind==='g'?0:streak+1
-   assert.ok(streak<=5,'Players get regular safe ground')
+   assert.ok(streak<=7,'Players get regular safe ground')
    if(l.kind==='l'){
-    assert.ok(Math.abs(l.speed)>=55&&Math.abs(l.speed)<=68)
+    assert.ok(Math.abs(l.speed)>=22&&Math.abs(l.speed)<=47)
     assert.ok(l.gap>=4*Math.abs(l.speed))
    }
    if(l.kind==='r'&&(r<30||r>=120))roads[Number(r>=120)].push(Math.abs(l.speed))
@@ -154,17 +156,68 @@ for(const kind of ['w','l']){
  const l=getLane(g,r)
  l.offset=0
  step(g,.01)
- if(kind==='w'){assert.ok(p.x!==0&&!p.death);l.offset=2.5;step(g,.01)}
+ if(kind==='w'){assert.equal(p.x,l.speed*.01);assert.ok(!p.death);l.offset=l.gap/2;step(g,.01)}
  assert.equal(p.death,kind==='w'?'Splash!':'Splat!')
 }
 import {crossingLamp} from '../src/game.ts'
 for(const speed of [-60,60]){
- const l={gap:300,offset:-Math.sign(speed)*(8.5+8.95),speed}
+ const l={length:17.9,gap:300,offset:-Math.sign(speed)*(8.5+8.95),speed}
  for(const entry of [0,5,10]){
   assert.equal(crossingLamp(l,entry-1.5),-1)
   assert.notEqual(crossingLamp(l,entry-.41),crossingLamp(l,entry-.21))
   assert.ok(crossingLamp(l,entry-.201)>=0)
   for(const t of [-.2,-.1,0,.4])assert.equal(crossingLamp(l,entry+t),-1)
  }
+}
+// A landing on either square of a drifting log stays centered as it moves.
+for(const x of [-1,0]){
+ const p=player('Duck',1,x),g=game(42,1,'solo',[p])
+ const water=getLane(g,1)
+ Object.assign(water,{kind:'w',platform:'log',length:2,speed:1,offset:-.25,gap:6})
+ input(g,p,0)
+ step(g,.1)
+ const seat=()=>p.x-near(water,p.x,g.t)
+ assert.ok(Math.abs(seat()-(x+.5))<1e-8)
+ step(g,.05)
+ assert.ok(Math.abs(seat()-(x+.5))<1e-8)
+}
+for(const direction of [-1,1])for(const front of [false,true]){
+ const p=player('Zebra',2,front?direction:0),g=game(42,2,'solo',[p])
+ const water=getLane(g,0)
+ Object.assign(water,{kind:'w',platform:'crocodile',length:3,offset:0,speed:direction,gap:6})
+ step(g,.01)
+ assert.equal(p.death,front?'Chomp!':'')
+}
+{
+ const p=player('Duck',1),g=game(42,1,'solo',[p]),start=cutoff(g)
+ step(g,.1)
+ assert.ok(cutoff(g)>start,'Camera starts scrolling immediately')
+ const before=cutoff(g)
+ input(g,p,0)
+ step(g,.05)
+ assert.ok(cutoff(g)-before>.1,'Forward hops advance the camera during the hop')
+}
+for(let theme=0;theme<5;theme++){
+ const runs=new Set(),sizes=new Set()
+ let tunnel=false
+ for(let seed=0;seed<8;seed++){
+  const g=game(seed,theme,'solo',[])
+  let previous='',length=0
+  for(let r=2;r<160;r++){
+   const l=getLane(g,r)
+   length=l.kind===previous?length+1:1
+   previous=l.kind
+   if(length>=3)runs.add(l.kind)
+   if(l.kind==='r')sizes.add(l.length)
+   if(l.kind==='g'){
+    const open=Array.from({length:17},(_,i)=>i-8).filter(x=>!l.blocks.has(x))
+    assert.equal(open.length,open.at(-1)-open[0]+1,'Clearings have no isolated bays')
+    if(open.length===1)tunnel=true
+   }
+  }
+ }
+ assert.equal(runs.size,4)
+ assert.equal(sizes.size,3)
+ assert.ok(tunnel)
 }
 console.log('Rules passed')

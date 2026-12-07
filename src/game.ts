@@ -1,5 +1,5 @@
-export const names=['Road Runner','Duck','Zebra','Mouflon','Astronaut']
-export const worlds=['Desert Dash','City Park','Wild Savanna','Alpine Peaks','Lunar Outpost']
+export const names=['Road Runner','Duck','Zebra','Mouflon','Shark']
+export const worlds=['Desert Dash','City Park','Wild Savanna','Alpine Peaks','Coral Reef']
 export const finishRow=60, raceLimit=35
 const runnerHalfWidth=.09,runnerHalfDepth=.08
 export const mod=(x:number,n:number)=>((x%n)+n)%n
@@ -20,32 +20,38 @@ export function fillRace(players:Player[],size:number){
 }
 export type Player=ReturnType<typeof player>
 export function game(seed:number,theme:number,type:string,players:Player[]){
- return {seed,theme,type,players,t:0,edge:-8,taken:{} as Record<string,boolean>,done:false}
+ return {seed,theme,type,players,t:0,edge:-5,trail:5,taken:{} as Record<string,boolean>,done:false}
 }
 export type Game=ReturnType<typeof game>
-// Weighted crossings, longest starting stretch and scenery density by world.
-const terrain=[
- {mix:'rrrrrrwl',length:3,density:.14},
- {mix:'rrwwwwwl',length:2,density:.24},
- {mix:'rrrrwwwl',length:2,density:.16},
- {mix:'rrwwwlll',length:2,density:.31},
- {mix:'rrrwwllll',length:3,density:.2},
-]
+// Grow each seeded course in irregular stretches. Random access and network
+// snapshots reconstruct the same rows regardless of simulation or camera order.
+const mixes=['rrrrwwl','rrrrwwwl','rrrwwwll','rrrwwwll','rrrwwwll']
+const courses=new Map<string,{rows:string[],random:()=>number}>()
 function crossing(seed:number,theme:number,row:number){
- // Replay at most twelve rows, independent of simulation time and cache order.
- const start=row-mod(row-2,12),world=terrain[theme]
- const random=rng(seed^Math.imul(start,0x27d4eb2d))
- const level=Math.min(1,start/120)
- for(let i=start;i<start+11;){
-  const kind=world.mix[Math.floor(random()*world.mix.length)]
-  const max=kind==='l'?1+level:world.length+2*level
-  i=Math.min(start+11,i+1+Math.floor(random()*max))
-  if(row<i)return kind
-  i+=1+Math.floor(random()*(3-level))
-  if(row<i)return 'g'
+ const key=seed+'/'+theme
+ let course=courses.get(key)
+ if(!course){
+  if(courses.size>=24)courses.delete(courses.keys().next().value!)
+  course={rows:['g','g'],random:rng(seed^0x56cae73b)}
+  courses.set(key,course)
  }
- return 'g'
+ const {rows,random}=course
+ while(rows.length<=row){
+  const mix=mixes[theme],kind=mix[Math.floor(random()*mix.length)]
+  const limit=kind==='l'?4:7
+  const length=1+Math.floor(random()**1.5*limit)
+  for(let i=0;i<length;i++)rows.push(kind)
+  if(length<=3&&random()<.38)rows.push(kind==='r'?'l':'r')
+  const rest=1+Math.floor(random()**1.8*6)
+  for(let i=0;i<rest;i++)rows.push('g')
+ }
+ return rows[row]
 }
+type Platform='log'|'lily'|'carpet'|'crocodile'|'ice'|'reef'
+const platforms:Platform[][]=[
+ ['carpet','carpet','lily'],['log','log','lily','lily'],['log','lily','crocodile'],
+ ['ice','log','lily'],['reef','reef','lily'],
+]
 export function lane(g:Game,r:number){
  const special=g.type==='special'
  const seed=special?g.seed:Math.imul(g.seed,0x45d9f3b)^Math.imul(g.theme,0x9e3779b9)
@@ -53,10 +59,12 @@ export function lane(g:Game,r:number){
  const int=(v:number)=>Math.floor(n()*v)
  const level=Math.max(0,Math.min(1,r/120))
  const kind=r<2?'g':special?(r<finishRow&&[3,7,8,11].includes(r%12)?'r':'g'):crossing(seed,g.theme,r)
- const truck=kind==='r'&&r>4&&n()<.24
- const direction=special?(r%2?1:-1):n()<.5?1:-1
- const speed=direction*(kind==='w'?1+n()*.6+.45*level:kind==='l'?55+6*n()+7*level:1.8+n()*1.5+(special?Math.min(1,r*.012):1.4*level))
- const gap=kind==='l'?Math.abs(speed)*(5-level+n()*2):kind==='w'?4.4+n()+.5*level:6.6+n()*2+(truck?2:0)
+ const platform=platforms[g.theme][int(platforms[g.theme].length)]
+ const direction=n()<.5?1:-1
+ const variant=int(1000)
+ const length=kind==='l'?[5,9,13,3,7][g.theme]:kind==='w'?(platform==='lily'?1:platform==='crocodile'?3+int(2):2+int(3)):1+int(3)
+ const speed=direction*(kind==='w'?(platform==='lily'?0:.55+n()*1.25+.35*level):kind==='l'?22+n()*20+level*5:1.35+n()*2.2+1.6*level)
+ const gap=kind==='l'?Math.abs(speed)*(4+n()*2):kind==='w'?length+(platform==='lily'?1:1+int(3)):length+3+int(5)
  const blocks=new Map<number,number>()
  // Interpolate seeded waypoints at most twelve tiles apart over twelve rows.
  const waypoint=(i:number)=>Math.floor(13*rng(seed^Math.imul(i,0x85ebca6b))())-6
@@ -65,18 +73,25 @@ export function lane(g:Game,r:number){
   return Math.round((waypoint(section)*(12-t)+waypoint(section+1)*t)/12)
  }
  const entry=path(r-1),exit=path(r)
+ // One connected clearing per row prevents pockets. The shared waypoint
+ // links neighboring clearings, including occasional one-square passes.
+ const grove=rng(seed^Math.imul(Math.floor(r/4),0x51f126bd))
+ const shore=r>1&&!special&&(crossing(seed,g.theme,r-1)==='w'||crossing(seed,g.theme,r+1)==='w')
+ const width=grove()<.14?(shore?1:0):3+Math.floor(grove()*9)
+ const left=Math.min(entry,exit)-width-int(width?3:1)
+ const right=Math.max(entry,exit)+width+int(width?3:1)
  if(kind==='g')for(let i=-28;i<=28;i++){
-  if(Math.abs(i)<=8&&(r>=-2&&r<=1||i===entry||i===exit))continue
-  if(n()<(Math.abs(i)>8?.74:special?0:terrain[g.theme].density+.06*level)||Math.abs(i)===9)blocks.set(i,int(10))
+  const outside=Math.abs(i)>8
+  if(outside?(Math.abs(i)===9||n()<.53):!special&&(r< -2||r>1)&&(i<left||i>right))blocks.set(i,int(10))
  }
- const coin=special?Infinity:r===1?2:r>2&&kind!=='w'&&n()<.44?int(15)-7:Infinity
- blocks.delete(coin)
+ const clear=Array.from({length:17},(_,i)=>i-8).filter(x=>!blocks.has(x))
+ const coin=special?Infinity:r===1?2:r>2&&kind!=='w'&&n()<.44?clear[int(clear.length)]:Infinity
  const drops=new Map<number,number>()
  if(special&&r<finishRow&&r%12===6){
   const shift=int(4)
   for(let x=-8+shift;x<8;x+=4)drops.set(x,4)
  }
- return {kind,blocks,drops,speed,gap,offset:n()*gap,truck,color:int(6),coin,seed:int(1000)}
+ return {kind,blocks,drops,speed,gap,offset:kind==='w'&&platform==='lily'?mod(seed,2):Math.floor(n()*gap)+(length%2===0?.5:0),length,platform,variant,coin,seed:int(1000)}
 }
 export type Lane=ReturnType<typeof lane>
 const cache=new WeakMap<Game,Map<number,Lane>>()
@@ -92,9 +107,14 @@ export function near(l:Lane,x:number,t:number){
 function danger(g:Game,x:number,row:number,t:number,inAir=false,vault=false){
  const r=Math.round(row),l=getLane(g,r)
  const dist=Math.abs(near(l,x,t)-x)
- if(l.kind==='w')return !inAir&&(dist>1.68||Math.abs(x)>8.55)?'Splash!':''
+ if(l.kind==='w'){
+  if(inAir)return ''
+  if(dist>l.length/2||Math.abs(x)>8.55)return 'Splash!'
+  if(l.platform==='crocodile'&&(x-near(l,x,t))*Math.sign(l.speed)>l.length/2-.65)return 'Chomp!'
+  return ''
+ }
  if(inAir&&vault)return ''
- const halfWidth=l.kind==='l'?8.95:l.kind==='r'?l.truck?1.5:.86:0
+ const halfWidth=l.kind==='l'||l.kind==='r'?l.length/2:0
  const halfDepth=l.kind==='l'?.44:.39
  return halfWidth&&Math.abs(row-r)<halfDepth+runnerHalfDepth&&dist<halfWidth+runnerHalfWidth?'Splat!':''
 }
@@ -139,7 +159,12 @@ function target(g:Game,p:Pick<Player,'x'|'r'|'score'>,d:number){
  }
  const r=p.r+[1,0,-1,0][d],l=getLane(g,r)
  let x=p.x+[0,1,0,-1][d]
- if(l.kind!=='w')x=Math.round(x)
+ if(l.kind==='w'){
+  const center=near(l,x,g.t+.1),first=center-(l.length-1)/2
+  // Only snap a landing already over a platform. Each occupied square
+  // has its own moving center, including even-length logs.
+  if(Math.abs(x-center)<=l.length/2)x=first+Math.min(l.length-1,Math.max(0,Math.round(x-first)))
+ }else x=Math.round(x)
  return r>=Math.max(-1,p.score-5)&&Math.abs(x)<=8.45&&!l.blocks.has(x)?{x,r,vault:false}:null
 }
 const hopDuration=(g:Game,vault:boolean)=>g.type==='special'?(vault?.38:.23):.1
@@ -153,12 +178,43 @@ function safeHop(g:Game,p:Player,a:NonNullable<ReturnType<typeof target>>,t:numb
  const landing=getLane(g,a.r),drift=landing.kind==='w'?landing.speed*.08:0
  return !danger(g,a.x+drift,a.r,t+duration+.08)
 }
+// Look beyond the next landing. A pad may be safe now but lead straight
+// into the trees on the far bank. Moving hazards are timed by safeHop.
+function routeDistances(g:Game,p:Player){
+ const first=Math.max(-1,p.score-5,p.r-5),last=p.r+9,columns=17
+ const distances=new Int16Array((last-first+1)*columns).fill(-1)
+ const passable=new Uint8Array(distances.length)
+ const queue:number[]=[]
+ for(let row=first;row<=last;row++){
+  const l=getLane(g,row)
+  for(let x=-8;x<=8;x++){
+   const i=(row-first)*columns+x+8
+   if(l.blocks.has(x)||l.kind==='w'&&!l.speed&&Math.abs(near(l,x,0)-x)>.49)continue
+   passable[i]=1
+   if(row===last){distances[i]=0;queue.push(i)}
+  }
+ }
+ for(let cursor=0;cursor<queue.length;cursor++){
+  const i=queue[cursor],column=i%columns
+  for(const next of [i-columns,i+columns,column>0?i-1:-1,column<16?i+1:-1]){
+   if(passable[next]&&distances[next]===-1){
+    distances[next]=distances[i]+1
+    queue.push(next)
+   }
+  }
+ }
+ return (x:number,row:number)=>{
+  const distance=distances[(row-first)*columns+Math.round(x)+8]
+  return distance>=0?distance:1000
+ }
+}
 function botMove(g:Game,p:Player){
  const race=g.type==='special',phase=mod(p.r,12)
  const pads=race&&phase<6?[...getLane(g,p.r+6-phase).drops.keys()]:[]
  const padDistance=(x:number)=>pads.length?Math.min(...pads.map(pad=>Math.abs(pad-x))):0
  const directions=g.players.indexOf(p)%2?[0,1,3,2]:[0,3,1,2]
- const forward=target(g,p,0)
+ const distance=race?undefined:routeDistances(g,p)
+ const remaining=distance?.(p.x,p.r)??0
  const lane=getLane(g,p.r)
  const waitingIsSafe=[.08,.16,.24].every(delay=>
   !danger(g,p.x+(lane.kind==='w'?lane.speed*delay:0),p.r,g.t+delay))
@@ -170,9 +226,10 @@ function botMove(g:Game,p:Player){
   const next={...p,x:a.x,r:a.r}
   const ahead=target(g,next,0)
   const advances=(race&&a.r>=finishRow)||(ahead&&safeHop(g,next,ahead,g.t+hopDuration(g,a.vault)+.025))
-  if(waitingIsSafe&&(d===2||!race&&d!==0&&forward&&!advances))continue
+  const gain=distance?remaining-distance(a.x,a.r):0
+  if(waitingIsSafe&&(race?d===2:gain<0||d===2&&gain===0))continue
   const heading=d===p.d?.12:0
-  const score=(a.r-p.r)*4-padDistance(a.x)*.85-Math.abs(a.x)*.04+heading+(advances?1.2:0)+Math.random()*.5
+  const score=(a.r-p.r)*(race?4:1)+gain*4-padDistance(a.x)*.85-Math.abs(a.x)*.04+heading+(advances?1.2:0)+Math.random()*.5
   if(score>best){best=score;move=d;landing=a}
  }
  if(!landing){
@@ -192,7 +249,7 @@ export function step(g:Game,dt:number){
  const multi=g.players.length>1
  if(!race&&!multi){
   const p=g.players[0]
-  if(p&&p.idle>=3)g.edge=Math.max(g.edge,p.score-8+(p.idle+dt-3)*1.6)
+  if(p&&!p.death)g.edge=Math.max(g.edge+.50*dt,p.score-g.trail)
  }
  const edge=cutoff(g)
  for(const p of g.players){
@@ -202,8 +259,19 @@ export function step(g:Game,dt:number){
   if(p.j){
    const next=Math.max(0,p.j-dt/hopDuration(g,p.vault))
    const progress=1-hopRemaining(next)/hopRemaining(p.j)
+   const oldRow=p.r
    p.x+=(p.tx-p.x)*progress;p.r+=(p.tr-p.r)*progress;p.j=next
-   if(!p.j){p.x=p.tx;p.r=p.tr;p.vault=false;p.landed=g.t;if(p.r>p.score){p.score=p.r;p.idle=0}}
+   if(!race&&!multi&&p.r>Math.max(oldRow,p.score))
+    g.edge+=Math.min(.55*(p.r-Math.max(oldRow,p.score)),Math.max(0,p.r-2-g.edge))
+   if(!p.j){
+    p.x=p.tx;p.r=p.tr;p.vault=false;p.landed=g.t
+    if(p.r>p.score){p.score=p.r;p.idle=0}
+    const l=getLane(g,p.r)
+    if(l.kind==='w'&&!danger(g,p.x,p.r,g.t)){
+     const first=near(l,p.x,g.t)-(l.length-1)/2
+     p.x=first+Math.round(p.x-first)
+    }
+   }
   }else if(getLane(g,p.r).kind==='w')p.x+=getLane(g,p.r).speed*dt
   const why=danger(g,p.x,p.r,g.t,!!p.j,p.vault)
   if(why)hit(g,p,why)
@@ -224,7 +292,7 @@ export function step(g:Game,dt:number){
 
 // Time until the front reaches the playable strip, in either direction.
 export function crossingLamp(l:Lane,t:number){
- const remaining=mod(-8.5-8.95-Math.sign(l.speed)*near(l,0,t),l.gap)/Math.abs(l.speed)
+ const remaining=mod(-8.5-l.length/2-Math.sign(l.speed)*near(l,0,t),l.gap)/Math.abs(l.speed)
  const flash=Math.floor((1.4-remaining)*5+1e-9)
  return flash>=0&&flash<6?flash%2:-1
 }
