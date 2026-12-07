@@ -549,7 +549,7 @@ let muted=get('mute'),skin=get('skin'),pick=skin,size=3
 const owned=(s:number)=>!s||!!get('owned'+s)
 const add=(k:string,v:number)=>save(k,get(k)+v)
 const cash=()=>get('coins')
-let page='shop',mode='menu',me=0,time=0,cam=0,cx=0,followRow=0,followX=0,ended=0,paid=0,online=false
+let page='solo',mode='menu',me=0,time=0,cam=0,cx=0,followRow=0,followX=0,ended=0,paid=0,online=false
 const held=new Map<string,number>()
 let charge=0
 let pointer:{id:number,x:number,y:number}|undefined
@@ -778,7 +778,7 @@ function menu(){
  const header='<header>'+logo+'<h1>'+ (page==='daily'?'Daily compete':titles[index])+'</h1><div>'+sound()+btn('shop',coins(cash()),'wallet')+'</div></header>'
  const nav='<nav>'+tabs.map((t,i)=>btn(t,pix(t)+'<span>'+titles[i]+'</span>',i===index?'active':'')).join('')+'</nav>'
  const dailyLabel=botsOnly?'Unavailable on this test build':'Global leaderboard'
- const body=page==='shop'?shop():page==='daily'?daily():page==='solo'?btn('daily',pix('trophy')+' Daily compete <small>'+dailyLabel+'</small> ❯','banner','',botsOnly)+'<div class="solofoot">'+btn('collection',head(skin)+names[skin]) +startButton()+'<small>Arrows / WASD · Tap or swipe</small></div>':lobby()
+ const body=page==='shop'?shop():page==='daily'?daily():page==='solo'?btn('daily',pix('trophy')+'<span>Daily Compete</span>','banner',dailyLabel,botsOnly):lobby()
  ui.innerHTML=header+'<div class="wrap"><article>'+body+'</article></div>'+nav
  if(scroll)ui.querySelector('.wrap')!.scrollTop=scroll
 }
@@ -840,7 +840,12 @@ function begin(net:boolean){
 }
 function start(){
  dialog.close()
- if(page==='solo'){me=0;g=fresh(skin);g.t=-.64;begin(false);ui.insertAdjacentHTML('beforeend','<div class="intro">'+logo+'</div>');return}
+ if(page==='solo'){
+  if(mode!=='menu')g=fresh(skin)
+  g.t=0
+  begin(false)
+  return
+ }
  if(botsOnly){
   me=0;g=game(Math.random()*2**32>>>0,skin,page,fillRace([player(nickname,skin)],size));g.t=-3
   paid=Math.min(5,cash());add('coins',-paid)
@@ -930,7 +935,6 @@ function action(k:string){
   dialog.close()
  }
  if(k.startsWith('size'))size=Number(k.slice(4))
- if(k==='collection'){filter=-1;go('shop');document.querySelector('#collection')!.scrollIntoView();return}
  if(k==='machine'){dialog.close();ui.querySelector('.wrap')!.scrollTop=0;return}
  if(k.startsWith('filter'))filter=Number(k.slice(6))-1
  if(k.startsWith('pick'))return detail(Number(k.slice(4)))
@@ -1007,7 +1011,6 @@ function move(d:number){
  if(mode==='menu'&&page==='solo')start()
  if(mode!=='run'||dialog.open||self().death||self().ice>Math.max(0,g.t))return
  activate()
- if(g.type==='solo'&&g.t<0){g.t=0;ui.querySelector('.intro')?.remove()}
  if(g.t>=0&&(online?send('input',d):input(g,self(),d)))tone(245+self().s*45,455,.068)
 }
 window.onkeydown=e=>{
@@ -1042,6 +1045,7 @@ window.onkeyup=e=>{
 }
 renderer.domElement.onpointerdown=e=>{
  if(pointer||e.button!==0||dialog.open||mode!=='run'&&!(mode==='menu'&&page==='solo'))return
+ if(mode==='menu'){move(0);return}
  pointer={id:e.pointerId,x:e.clientX,y:e.clientY}
  renderer.domElement.setPointerCapture(e.pointerId)
 }
@@ -1068,7 +1072,7 @@ setInterval(()=>{
  }
  if(stamp!==day()){stamp=day();if(mode==='menu')go(page)}
 },500)
-go('shop')
+go(page)
 let last=performance.now()
 renderer.setAnimationLoop(now=>{
  const dt=Math.max(0,Math.min(.06,(now-last)/1000));last=now

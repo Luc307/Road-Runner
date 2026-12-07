@@ -84,12 +84,10 @@ p{margin:.58rem 0 .86rem}
 .rules{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:1rem}
 .powers>div{padding:.48rem .15rem}.powers .pix{display:block;margin:0 auto .43rem}
 .powers small{color:#405881;margin-top:.25rem}
-.solo{background:none}.solo .wrap,.solo article{pointer-events:none;overflow:visible}
-.solo article{background:none;box-shadow:none;border:none;display:flex;align-items:center;justify-content:space-between;flex-direction:column;height:100%;padding:0}
-.banner{background:#ffce38;font-size:1.18rem;gap:.7rem}
-.solofoot{display:grid;grid-template-columns:auto auto;gap:.66rem;text-align:center}
-.solofoot small{grid-column:1/-1;background:var(--ink);color:white;padding:.23rem}
-.solofoot img{height:2rem}
+.solo{background:none}
+.solo .wrap{position:relative;pointer-events:none}
+.solo article{display:contents}
+.solo .banner{position:absolute;left:0;top:50%;transform:translateY(-50%);flex-direction:column;width:5rem;aspect-ratio:1;border-radius:0;padding:.28rem;font-size:.85rem;line-height:1.15;text-align:center}
 .dailyhead,.bar{justify-content:space-between}.dailyhead img{height:3rem}
 .board{max-height:38vh;overflow:auto;min-height:12rem}
 .board div{display:flex;padding:.5rem;background:#228dd7;color:white;margin-bottom:.24rem}
@@ -129,7 +127,7 @@ dialog::backdrop{background:#131c426a}input{padding:.5rem;max-width:70vw}
  .special .showcase,.multi .showcase{min-height:11rem}
  .board{max-height:45vh}.bar .go{min-width:8rem;font-size:1.1rem}
 }
-@media(max-height:560px) and (min-width:701px){:root{font-size:12px}.logo{width:5rem}nav .pix{height:1.6rem}.solofoot small{display:none}}
+@media(max-height:560px) and (min-width:701px){:root{font-size:12px}.logo{width:5rem}nav .pix{height:1.6rem}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
 
 @media(min-height:590px){
@@ -146,12 +144,9 @@ dialog::backdrop{background:#131c426a}input{padding:.5rem;max-width:70vw}
 .play header{align-items:flex-start;padding-top:max(1rem,env(safe-area-inset-top))}
 .play header>div{flex-direction:column;align-items:flex-end}
 .play header strong,#count{font-size:clamp(1.15rem,3.5vh,2rem);font-weight:700;-webkit-text-stroke:5px #151526;paint-order:stroke}
-.intro{position:absolute;inset:0;display:grid;place-items:center;background:#62c5e7;pointer-events:none;animation:wipe .61s ease-in forwards}
-.intro .logo{width:min(78vw,24rem)}
-@keyframes wipe{40%{background:#62c5e7}75%{background:transparent;transform:none}100%{background:transparent;transform:translateX(-100%);visibility:hidden}}
 dialog:has(.result){margin:auto auto 5vh;animation:deal .25s ease-out}
 dialog:has(.result)::backdrop{background:transparent}
-@media(prefers-reduced-motion:reduce){.intro{display:none}.card,.showcase,dialog:has(.result){animation:none}}
+@media(prefers-reduced-motion:reduce){.card,.showcase,dialog:has(.result){animation:none}}
 /* Arcade menus */
 .menu:not(.solo){background:radial-gradient(#b8eaff18 1.3px,transparent 1.5px) 0 0/18px 18px,radial-gradient(ellipse at 50% 20%,#278ce8,#164ba8 78%)}
 .logo,.solo .logo{position:static;transform:skew(-10deg);width:auto;color:white;font-size:clamp(15px,1.7vw,24px);line-height:1;font-weight:700;filter:drop-shadow(2px 3px #0b285d)}
@@ -206,7 +201,7 @@ dialog:has(.detail)::backdrop{background:#081b46bb;backdrop-filter:blur(10px)}
 @keyframes glint{to{opacity:.48;transform:translateY(-4px)}}
 @media(max-width:850px){.trio{grid-template-columns:1fr}.runner{width:calc(50% - .3rem)}.menu nav button{flex-direction:column;gap:.2rem}.menu:not(.shop) h1{font-size:clamp(12px,2.6vw,16px)}.shop h3 small{font-size:.85rem}.shop .gift{padding:.55rem .8rem}}
 @media(prefers-reduced-motion:reduce){.menu *,dialog,dialog *{animation:none!important;transition:none!important}}
-.menu .logo{display:block}.intro .logo{text-align:center;font-size:min(10vw,3.6rem)}.shop h3:after{display:none}.shop h3 small{margin-left:auto}@media(max-width:500px){.menu:not(.shop) h1{max-width:26vw;text-align:center;line-height:1.5}.menu .wallet{max-width:18vw}.menu .square{width:2rem;height:2rem}}
+.menu .logo{display:block}.shop h3:after{display:none}.shop h3 small{margin-left:auto}@media(max-width:500px){.menu:not(.shop) h1{max-width:26vw;text-align:center;line-height:1.5}.menu .wallet{max-width:18vw}.menu .square{width:2rem;height:2rem}}
 .logo:before{display:none}
 .shop h3{margin:2.2rem 0 1rem;padding-top:1.5rem}
 .shop .filters{margin-bottom:1.4rem;gap:.7rem}
