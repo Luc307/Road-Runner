@@ -1,7 +1,7 @@
 import {WebSocketServer} from 'ws'
 import {DatabaseSync} from 'node:sqlite'
 import {createHash} from 'node:crypto'
-import {game,player,fillRace,input,step,hit} from './src/game.ts'
+import {game,player,fillRace,input,step,hit,usePowerUp} from './src/game.ts'
 
 export function attach(server){
  const db=new DatabaseSync(process.env.RANK_DB||'ranks.sqlite')
@@ -20,7 +20,7 @@ export function attach(server){
  function leave(c){
   const a=c.room
   if(!a)return
-  if(a.g)hit(a.g,c.p,'Left behind!')
+  if(a.g&&!a.g.done)hit(a.g,c.p,'Left behind!')
   a.clients.delete(c);c.room=null
   if(!a.clients.size)rooms.delete(a)
  }
@@ -32,6 +32,7 @@ export function attach(server){
    if(m.cmd==='leave'){leave(c);return}
    if(c.room){
     if(c.room.g&&m.cmd==='input')input(c.room.g,c.p,m.d)
+    if(c.room.g&&m.cmd==='use-item')usePowerUp(c.room.g,c.p)
     return
    }
    if(typeof m.id!=='string'||m.id.length<20)return
@@ -53,7 +54,7 @@ export function attach(server){
    if(!a.g){
     const wait=Math.ceil((a.end-Date.now())/1000)
     if(clients.length<a.size&&wait>0){
-     for(const c of clients)send(c,{wait,humans:clients.length})
+     for(const c of clients)send(c,{wait,runners:clients.map(({p})=>({name:p.name,s:p.s}))})
      continue
     }
     const players=fillRace(clients.map(c=>c.p),a.size)

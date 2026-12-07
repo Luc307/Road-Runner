@@ -103,13 +103,15 @@ try{
   await shot('arena')
   for(const b of [p,q])await click('start',b)
   await p.locator('#wait').filter({hasText:'2 / 3'}).waitFor()
+  assert.equal(await p.locator('.lineup .slot img').count(),2)
   await p.waitForFunction(()=>document.querySelector('#cue')?.textContent==='GO!')
   await p.keyboard.press('ArrowLeft')
+  assert.equal(await p.locator('#score').textContent(),'0','Lateral hops preserve the score')
+  await p.keyboard.press('ArrowUp')
   await p.waitForFunction(()=>document.querySelector('#score')?.textContent==='1')
-  await p.keyboard.press('ArrowLeft')
-  await p.waitForFunction(()=>document.querySelector('#score')?.textContent==='2')
   await q.locator('#labels').filter({hasText:'Runner Test'}).waitFor()
-  await p.locator('.result').waitFor()
+  await p.locator('.standings').waitFor({timeout:75000})
+  assert.equal(await p.locator('.standings li').count(),3)
   console.log('Shared daily leaderboard and multiplayer passed')
  }
 }finally{await browser.close();await server.close()}

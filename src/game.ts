@@ -1,13 +1,17 @@
 export const names=['Road Runner','Duck','Zebra','Mouflon','Shark']
 export const worlds=['Desert Dash','City Park','Wild Savanna','Alpine Peaks','Coral Reef']
-export const finishRow=60, raceLimit=35
+export const powerUps=['peel','seeker','shell','rocket','ink','feather'] as const
+export type PowerUp=typeof powerUps[number]
+type Projectile={kind:'peel'|'seeker'|'shell',owner:number,target:number,x:number,r:number,d:number,until:number}
+const dx=[0,1,0,-1],dr=[1,0,-1,0]
+const hopDuration=.1, rocketDuration=1.5
 const runnerHalfWidth=.09,runnerHalfDepth=.08
 export const mod=(x:number,n:number)=>((x%n)+n)%n
 export function rng(seed:number){
  return ()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
 }
 export function player(name:string,s:number,x=0,bot=false){
- return {name,s,x,r:0,bot,d:0,j:0,landed:-10,fx:x,fr:0,tx:x,tr:0,score:0,coins:0,idle:0,death:'',at:0,vault:false,shield:0,ice:0,got:-10,think:0,place:0}
+ return {name,s,x,r:0,bot,d:0,j:0,landed:-10,fx:x,fr:0,tx:x,tr:0,score:0,coins:0,idle:0,death:'',at:0,vault:false,ice:0,got:-10,item:null as PowerUp|null,rocket:0,rocketRow:0,ink:-10,think:0,place:0}
 }
 export function fillRace(players:Player[],size:number){
  while(players.length<size){
@@ -20,7 +24,7 @@ export function fillRace(players:Player[],size:number){
 }
 export type Player=ReturnType<typeof player>
 export function game(seed:number,theme:number,type:string,players:Player[]){
- return {seed,theme,type,players,t:0,edge:-5,trail:5,taken:{} as Record<string,boolean>,done:false}
+ return {seed,theme,type,players,t:0,edge:-5,trail:5,taken:{} as Record<string,boolean>,done:false,projectiles:[] as Projectile[],broken:{} as Record<string,boolean>}
 }
 export type Game=ReturnType<typeof game>
 // Grow each seeded course in irregular stretches. Random access and network
@@ -58,13 +62,13 @@ export function lane(g:Game,r:number){
  const n=rng(Math.imul(r+438,0x45d9f3b)^seed)
  const int=(v:number)=>Math.floor(n()*v)
  const level=Math.max(0,Math.min(1,r/120))
- const kind=r<2?'g':special?(r<finishRow&&[3,7,8,11].includes(r%12)?'r':'g'):crossing(seed,g.theme,r)
+ const kind=r<2?'g':special?(r%7===5?'r':'g'):crossing(seed,g.theme,r)
  const platform=platforms[g.theme][int(platforms[g.theme].length)]
  const direction=n()<.5?1:-1
  const variant=int(1000)
  const length=kind==='l'?[5,9,13,3,7][g.theme]:kind==='w'?(platform==='lily'?1:platform==='crocodile'?3+int(2):2+int(3)):1+int(3)
- const speed=direction*(kind==='w'?(platform==='lily'?0:.55+n()*1.25+.35*level):kind==='l'?22+n()*20+level*5:1.35+n()*2.2+1.6*level)
- const gap=kind==='l'?Math.abs(speed)*(4+n()*2):kind==='w'?length+(platform==='lily'?1:1+int(3)):length+3+int(5)
+ const speed=direction*(kind==='w'?(platform==='lily'?0:.55+n()*1.25+.35*level):kind==='l'?22+n()*20+level*5:special?1.15+n()*.6:1.35+n()*2.2+1.6*level)
+ const gap=kind==='l'?Math.abs(speed)*(4+n()*2):kind==='w'?length+(platform==='lily'?1:1+int(3)):length+(special?9:3)+int(5)
  const blocks=new Map<number,number>()
  // Interpolate seeded waypoints at most twelve tiles apart over twelve rows.
  const waypoint=(i:number)=>Math.floor(13*rng(seed^Math.imul(i,0x85ebca6b))())-6
@@ -86,10 +90,10 @@ export function lane(g:Game,r:number){
  }
  const clear=Array.from({length:17},(_,i)=>i-8).filter(x=>!blocks.has(x))
  const coin=special?Infinity:r===1?2:r>2&&kind!=='w'&&n()<.44?clear[int(clear.length)]:Infinity
- const drops=new Map<number,number>()
- if(special&&r<finishRow&&r%12===6){
-  const shift=int(4)
-  for(let x=-8+shift;x<8;x+=4)drops.set(x,4)
+ const drops=new Map<number,PowerUp>()
+ if(special&&r>=2&&r%3===2&&kind==='g'){
+  const shift=int(2)
+  for(let x=-8+shift;x<=8;x+=2)drops.set(x,powerUps[int(powerUps.length)])
  }
  return {kind,blocks,drops,speed,gap,offset:kind==='w'&&platform==='lily'?mod(seed,2):Math.floor(n()*gap)+(length%2===0?.5:0),length,platform,variant,coin,seed:int(1000)}
 }
@@ -104,35 +108,29 @@ export function getLane(g:Game,r:number){
 export function near(l:Lane,x:number,t:number){
  return x+mod(l.offset+l.speed*t-x+l.gap/2,l.gap)-l.gap/2
 }
+export const vehicleKey=(l:Lane,r:number,x:number,t:number)=>r+"/vehicle/"+Math.round((x-l.offset-l.speed*t)/l.gap)
 function danger(g:Game,x:number,row:number,t:number,inAir=false,vault=false){
  const r=Math.round(row),l=getLane(g,r)
- const dist=Math.abs(near(l,x,t)-x)
+ const center=near(l,x,t),dist=Math.abs(center-x)
  if(l.kind==='w'){
   if(inAir)return ''
   if(dist>l.length/2||Math.abs(x)>8.55)return 'Splash!'
-  if(l.platform==='crocodile'&&(x-near(l,x,t))*Math.sign(l.speed)>l.length/2-.65)return 'Chomp!'
+  if(l.platform==='crocodile'&&(x-center)*Math.sign(l.speed)>l.length/2-.65)return 'Chomp!'
   return ''
  }
  if(inAir&&vault)return ''
  const halfWidth=l.kind==='l'||l.kind==='r'?l.length/2:0
  const halfDepth=l.kind==='l'?.44:.39
- return halfWidth&&Math.abs(row-r)<halfDepth+runnerHalfDepth&&dist<halfWidth+runnerHalfWidth?'Splat!':''
+ return halfWidth&&Math.abs(row-r)<halfDepth+runnerHalfDepth&&dist<halfWidth+runnerHalfWidth&&!g.broken[vehicleKey(l,r,center,t)]?'Splat!':''
 }
 export function hit(g:Game,p:Player,why:string){
  if(p.death)return
- if(why!=='Left behind!'&&why!=='Snatched!'){
-  if(p.shield>g.t)return
-  if(g.type==='special'){
-   p.ice=g.t+.85;p.shield=p.ice+.65
-   return
-  }
- }
  p.place=g.players.filter(o=>!o.death).length;p.death=why;p.at=g.t
 }
 export function input(g:Game,p:Player,d:number){
- if(g.done||p.death||p.ice>g.t||g.t<0)return
+ if(g.done||p.death||p.ice>g.t||p.rocket>g.t||p.vault||g.t<0)return
  if(!Number.isInteger(d)||d<0||d>3)return
- const continuing=p.j>0&&!p.vault&&(d===p.d||p.j<=.55)
+ const continuing=p.j>0&&(d===p.d||p.j<=.55)
  const x=!p.j?p.x:continuing?p.tx:p.fx
  const r=!p.j?p.r:continuing?p.tr:p.fr
  const a=target(g,{x,r,score:p.score},d)
@@ -141,39 +139,31 @@ export function input(g:Game,p:Player,d:number){
  if(!p.j)p.j=1
  else p.j=Math.max(p.j,.65)
  p.d=d
- if(a.vault&&!p.vault)p.got=g.t
- p.vault=a.vault
  if(g.players.length>1)p.idle=0
  return true
 }
 export function cutoff(g:Game){
- if(g.type==='special')return -Infinity
  if(g.players.length===1)return g.edge
- return Math.max(g.t+Math.max(0,g.t-25)*.85-6,Math.max(...g.players.map(o=>o.score))-10)
+ const squeeze=g.type==='special'?Math.max(0,g.t-35)*5.5:0
+ return Math.max(g.t+Math.max(0,g.t-25)*.85+squeeze-6,Math.max(...g.players.map(o=>o.score))-10)
 }
 function target(g:Game,p:Pick<Player,'x'|'r'|'score'>,d:number){
- if(g.type==='special'){
-  if(p.r>=finishRow)return null
-  const vault=d!==2&&getLane(g,p.r).drops.has(p.x)
-  return {x:Math.max(-8,Math.min(8,p.x+(d===1?1:d===3?-1:0))),r:p.r+(d===2?0:vault?3:1),vault}
- }
- const r=p.r+[1,0,-1,0][d],l=getLane(g,r)
- let x=p.x+[0,1,0,-1][d]
+ const r=p.r+dr[d],l=getLane(g,r)
+ let x=p.x+dx[d]
  if(l.kind==='w'){
   const center=near(l,x,g.t+.1),first=center-(l.length-1)/2
   // Only snap a landing already over a platform. Each occupied square
   // has its own moving center, including even-length logs.
   if(Math.abs(x-center)<=l.length/2)x=first+Math.min(l.length-1,Math.max(0,Math.round(x-first)))
  }else x=Math.round(x)
- return r>=Math.max(-1,p.score-5)&&Math.abs(x)<=8.45&&!l.blocks.has(x)?{x,r,vault:false}:null
+ return r>=Math.max(-1,p.score-5)&&Math.abs(x)<=8.45&&(!l.blocks.has(x)||g.broken[r+'/'+x])?{x,r}:null
 }
-const hopDuration=(g:Game,vault:boolean)=>g.type==='special'?(vault?.38:.23):.1
 const hopRemaining=(timeLeft:number)=>timeLeft*(.4+.6*timeLeft)
 function safeHop(g:Game,p:Player,a:NonNullable<ReturnType<typeof target>>,t:number){
- const duration=hopDuration(g,a.vault)
+ const duration=hopDuration
  for(let elapsed=.125;elapsed<=1;elapsed+=.125){
   const progress=1-hopRemaining(1-elapsed)
-  if(danger(g,p.x+(a.x-p.x)*progress,p.r+(a.r-p.r)*progress,t+duration*elapsed,elapsed<1,a.vault))return false
+  if(danger(g,p.x+(a.x-p.x)*progress,p.r+(a.r-p.r)*progress,t+duration*elapsed,elapsed<1))return false
  }
  const landing=getLane(g,a.r),drift=landing.kind==='w'?landing.speed*.08:0
  return !danger(g,a.x+drift,a.r,t+duration+.08)
@@ -209,11 +199,10 @@ function routeDistances(g:Game,p:Player){
  }
 }
 function botMove(g:Game,p:Player){
- const race=g.type==='special',phase=mod(p.r,12)
- const pads=race&&phase<6?[...getLane(g,p.r+6-phase).drops.keys()]:[]
- const padDistance=(x:number)=>pads.length?Math.min(...pads.map(pad=>Math.abs(pad-x))):0
+ if(p.item&&(p.item!=='feather'||getLane(g,p.r+1).kind==='r')&&Math.random()<.3)usePowerUp(g,p)
+ if(p.j||p.rocket>g.t)return
  const directions=g.players.indexOf(p)%2?[0,1,3,2]:[0,3,1,2]
- const distance=race?undefined:routeDistances(g,p)
+ const special=g.type==='special',distance=special?undefined:routeDistances(g,p)
  const remaining=distance?.(p.x,p.r)??0
  const lane=getLane(g,p.r)
  const waitingIsSafe=[.08,.16,.24].every(delay=>
@@ -225,11 +214,12 @@ function botMove(g:Game,p:Player){
   if(!a||!safeHop(g,p,a,g.t))continue
   const next={...p,x:a.x,r:a.r}
   const ahead=target(g,next,0)
-  const advances=(race&&a.r>=finishRow)||(ahead&&safeHop(g,next,ahead,g.t+hopDuration(g,a.vault)+.025))
+  const advances=ahead&&safeHop(g,next,ahead,g.t+hopDuration+.025)
   const gain=distance?remaining-distance(a.x,a.r):0
-  if(waitingIsSafe&&(race?d===2:gain<0||d===2&&gain===0))continue
+  if(waitingIsSafe&&(special?d===2:gain<0||d===2&&gain===0))continue
   const heading=d===p.d?.12:0
-  const score=(a.r-p.r)*(race?4:1)+gain*4-padDistance(a.x)*.85-Math.abs(a.x)*.04+heading+(advances?1.2:0)+Math.random()*.5
+  const l=getLane(g,a.r),collects=!p.item&&l.drops.has(a.x)&&!g.taken[a.r+'/'+a.x]
+  const score=(a.r-p.r)*(special?4:1)+gain*4+(collects?2:0)-Math.abs(a.x)*.04+heading+(advances?1.2:0)+Math.random()*.5
   if(score>best){best=score;move=d;landing=a}
  }
  if(!landing){
@@ -237,17 +227,75 @@ function botMove(g:Game,p:Player){
   return
  }
  const safeGround=getLane(g,landing.r).kind==='g'
- const reaction=safeGround?(race?.15:.19)+Math.random()*.16:.035+Math.random()*.045
- p.think=g.t+hopDuration(g,landing.vault)+reaction
+ const reaction=safeGround ? .19+Math.random()*.16:.035+Math.random()*.045
+ p.think=g.t+hopDuration+reaction
  input(g,p,move)
+}
+export function usePowerUp(g:Game,p:Player){
+ const item=p.item
+ if(!item||g.type!=='special'||g.done||g.t<0||p.death||p.ice>g.t||p.rocket>g.t||p.vault)return false
+ const x=Math.round(p.x),r=Math.round(p.r),owner=g.players.indexOf(p)
+ const rivals=g.players.filter(o=>o!==p&&!o.death).sort((a,b)=>b.r-a.r||b.score-a.score)
+ if(item==='feather'){
+  const landingX=x+2*dx[p.d],landingRow=r+2*dr[p.d]
+  if(Math.abs(landingX)>8||landingRow<Math.max(-1,p.score-5)||getLane(g,landingRow).blocks.has(landingX)&&!g.broken[landingRow+'/'+landingX])return false
+  Object.assign(p,{tx:landingX,tr:landingRow,j:1,vault:true})
+ }else if(item==='rocket'){
+  Object.assign(p,{rocket:g.t+rocketDuration,rocketRow:p.r,j:0,d:0})
+ }else if(item==='ink'){
+  for(const other of rivals)other.ink=g.t
+ }else{
+  const leader=item==='seeker'?[...rivals,p].sort((a,b)=>b.r-a.r||b.score-a.score)[0]:undefined
+  if(item==='seeker'&&!rivals.length)return false
+  const back=item==='peel'?1:0
+  g.projectiles.push({kind:item,owner,target:leader?g.players.indexOf(leader):-1,
+   x:p.x-back*dx[p.d],r:p.r-back*dr[p.d],d:p.d,until:g.t+(back?18:5)})
+ }
+ p.item=null
+ return true
+}
+
+function touches(x:number,r:number,fromX:number,fromRow:number,toX:number,toRow:number,radius:number){
+ const vx=toX-fromX,vr=toRow-fromRow
+ const k=Math.max(0,Math.min(1,((x-fromX)*vx+(r-fromRow)*vr)/(vx*vx+vr*vr||1)))
+ return (fromX+k*vx-x)**2+(fromRow+k*vr-r)**2<=radius**2
+}
+function updateProjectiles(g:Game,dt:number){
+ g.projectiles=g.projectiles.filter(s=>{
+  if(s.until<=g.t||s.r<cutoff(g)-2)return false
+  const x=s.x,r=s.r
+  if(s.kind==='shell'){
+   s.x+=dx[s.d]*dt*12;s.r+=dr[s.d]*dt*12
+  }else if(s.kind==='seeker'){
+   const p=g.players[s.target]
+   if(p.death)return false
+   const distance=Math.hypot(p.x-x,p.r-r),amount=Math.min(1,dt*16/(distance||1))
+   s.x+=(p.x-x)*amount;s.r+=(p.r-r)*amount
+  }
+  const count=Math.max(1,Math.ceil(Math.hypot(s.x-x,s.r-r)*5))
+  for(let i=1;i<=count;i++){
+   const u=i/count,px=x+(s.x-x)*u,pr=r+(s.r-r)*u
+   if(s.kind==='shell'){
+    const row=Math.round(pr),col=Math.round(px)
+    if(Math.abs(px)>8.45||getLane(g,row).blocks.has(col)&&!g.broken[row+'/'+col]||danger(g,px,pr,g.t,true))return false
+   }
+   for(const [index,p] of g.players.entries()){
+    if(p.death||Math.hypot(p.x-px,p.r-pr)>.42)continue
+    if(p.rocket>g.t)return false
+    if((s.kind==='seeker'?index!==s.target:index===s.owner)||p.vault)continue
+    p.ice=g.t+1
+    return false
+   }
+  }
+  return true
+ })
 }
 export function step(g:Game,dt:number){
  if(g.done)return
  g.t+=dt
  if(g.t<0)return
- const race=g.type==='special'
  const multi=g.players.length>1
- if(!race&&!multi){
+ if(!multi){
   const p=g.players[0]
   if(p&&!p.death)g.edge=Math.max(g.edge+.50*dt,p.score-g.trail)
  }
@@ -255,13 +303,27 @@ export function step(g:Game,dt:number){
  for(const p of g.players){
   if(p.death)continue
   p.idle+=dt
-  if(p.bot&&!p.j&&p.ice<=g.t&&g.t>=p.think)botMove(g,p)
-  if(p.j){
-   const next=Math.max(0,p.j-dt/hopDuration(g,p.vault))
+  if(p.bot&&!p.j&&p.rocket===0&&p.ice<=g.t&&g.t>=p.think)botMove(g,p)
+  const x=p.x,row=p.r,feather=p.vault,rocket=p.rocket>0
+  if(rocket){
+   const progress=Math.min(1,1-(p.rocket-g.t)/rocketDuration)
+   p.r=p.rocketRow+(Math.round(p.rocketRow)+7-p.rocketRow)*progress
+   for(let r=Math.round(row);r<=Math.round(p.r);r++){
+    const l=getLane(g,r),col=Math.round(p.x)
+    if(l.blocks.has(col))g.broken[r+'/'+col]=true
+    if(l.kind==='r'&&Math.abs(near(l,p.x,g.t)-p.x)<l.length/2+.32)g.broken[vehicleKey(l,r,p.x,g.t)]=true
+   }
+   for(const other of g.players){
+    if(other!==p&&!other.death&&!other.rocket&&touches(other.x,other.r,x,row,p.x,p.r,.48))other.ice=g.t+1
+   }
+   if(progress===1){p.rocket=0;p.x=Math.round(p.x);p.landed=g.t}
+   p.score=Math.max(p.score,Math.floor(p.r));p.idle=0
+  }else if(p.j&&p.ice<=g.t){
+   const next=Math.max(0,p.j-dt/(p.vault?.28:hopDuration))
    const progress=1-hopRemaining(next)/hopRemaining(p.j)
    const oldRow=p.r
    p.x+=(p.tx-p.x)*progress;p.r+=(p.tr-p.r)*progress;p.j=next
-   if(!race&&!multi&&p.r>Math.max(oldRow,p.score))
+   if(!multi&&p.r>Math.max(oldRow,p.score))
     g.edge+=Math.min(.55*(p.r-Math.max(oldRow,p.score)),Math.max(0,p.r-2-g.edge))
    if(!p.j){
     p.x=p.tx;p.r=p.tr;p.vault=false;p.landed=g.t
@@ -272,21 +334,24 @@ export function step(g:Game,dt:number){
      p.x=first+Math.round(p.x-first)
     }
    }
-  }else if(getLane(g,p.r).kind==='w')p.x+=getLane(g,p.r).speed*dt
-  const why=danger(g,p.x,p.r,g.t,!!p.j,p.vault)
+  }else if(!p.j&&getLane(g,p.r).kind==='w')p.x+=getLane(g,p.r).speed*dt
+  const why=rocket?'':danger(g,p.x,p.r,g.t,!!p.j,p.vault)
   if(why)hit(g,p,why)
-  if(race)continue
-  if(p.r<=edge)hit(g,p,multi?'Left behind!':'Snatched!')
-  if(p.death||p.j)continue
-  const r=Math.round(p.r),l=getLane(g,r)
-  if(p.x===l.coin&&!g.taken[r]){g.taken[r]=true;p.coins++}
+  if(p.r<=edge&&!rocket)hit(g,p,multi?'Left behind!':'Snatched!')
+  if(p.death||rocket||p.vault)continue
+  const fromX=feather?p.x:x,fromRow=feather?p.r:row
+  for(let r=Math.round(Math.min(fromRow,p.r));r<=Math.round(Math.max(fromRow,p.r));r++){
+   const l=getLane(g,r)
+   if(!g.taken[r]&&Number.isFinite(l.coin)&&touches(l.coin,r,fromX,fromRow,p.x,p.r,.38)){g.taken[r]=true;p.coins++}
+   if(!p.item)for(const [col,item] of l.drops){
+    const key=r+'/'+col
+    if(g.taken[key]||!touches(col,r,fromX,fromRow,p.x,p.r,.42))continue
+    g.taken[key]=true;p.item=item;p.got=g.t;break
+   }
+  }
  }
+ if(g.projectiles.length)updateProjectiles(g,dt)
  const alive=g.players.filter(p=>!p.death)
- if(race&&(alive.some(p=>p.score>=finishRow)||g.t>=raceLimit)){
-  g.done=true
-  for(const p of alive)p.place=1+alive.filter(o=>o.r>p.r+1e-6).length
-  return
- }
  if(!alive.length||multi&&alive.length===1){g.done=true;if(alive.length)alive[0].place=1}
 }
 

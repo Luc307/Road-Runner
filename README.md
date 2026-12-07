@@ -4,7 +4,7 @@
 
 - **Classic** opens by default. Press the course to start with a forward hop. During the round, tap or swipe with a finger or mouse to hop on release. Use the arrow keys, WASD, or space to charge on press and hop on release.
 - **Daily Compete** has a leaderboard and a course that changes at 00:00 UTC.
-- **Multiplayer** and **Vault Rush** offer races for 3, 5, or 10 players. Bots fill empty slots. Vault Rush is a 60-row race. Hop diagonally with Left or Right, hop in place with Down, and ride reusable lightning pads over traffic. Crashes cost time. At 35 seconds the farthest runner wins. Equal finishes share a place.
+- **Multiplayer** and **Power-Up Rush** are last-runner-standing matches for 3, 5, or 10 players. Bots fill empty slots. Power-Up Rush uses Classic controls on an easier course. Walk over lucky blocks to collect an item, then press Enter or tap the item icon to use it.
 
 ## Run locally
 
