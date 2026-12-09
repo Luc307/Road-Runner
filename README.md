@@ -6,35 +6,7 @@
 - **Daily Compete** has a leaderboard and a course that changes at 00:00 UTC.
 - **Multiplayer** and **Power-Up Rush** are last-runner-standing matches for 3, 5, or 10 players. Bots fill empty slots. Power-Up Rush uses Classic controls on an easier course. Walk over lucky blocks to collect an item, then press Enter or tap the item icon to use it.
 
-## Run locally
-
-Requires Node.js 24 and npm. In PowerShell on Windows, run these commands.
-
-```powershell
-npm.cmd ci
-npm.cmd run dev
-```
-
-Open [http://127.0.0.1:5173](http://127.0.0.1:5173). The Vite server also runs the WebSocket server for online modes.
-
-## Test and host
-
-```powershell
-npm.cmd test
-npm.cmd run build
-npm.cmd run preview
-```
-
-`npm.cmd test` checks the game rules. The build checks TypeScript types and writes browser files to `dist/`. The local preview runs at [http://127.0.0.1:4173](http://127.0.0.1:4173).
-
-After building, run `npm.cmd start` and open [http://127.0.0.1:8080](http://127.0.0.1:8080). The Node server serves the browser files and supports online modes through the `/race` WebSocket endpoint. Set `HOST` and `PORT` to change the listening address and port. The leaderboard database defaults to `ranks.sqlite`. Set `RANK_DB` to use a different path.
-
-## Export
-
-| Command | Output |
-| --- | --- |
-| `npm.cmd run offline` | `release/Road Runner.html`. Open the file directly in a browser to play Classic. |
-| `npm.cmd run package:portal` | `release/browser-build.zip` for static hosting, with `index.html` at the archive root. |
+No database connected but online at: https://road-runner-testing.kleinluc09.chatgpt.site/
 
 ## Open Tasks
 | Before public release | Required step |
