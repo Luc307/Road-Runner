@@ -11,7 +11,7 @@ function storage(values={}){
  }
 }
 
-const local=storage({'runner-id':'guest','runner-coins':'21','runner-owned2':'1','runner-coins-test-v1':'100000',other:'1'})
+const local=storage({'runner-id':'guest','runner-coins':'21','runner-owned2':'1','runner-coins-test-v1':'100',other:'1'})
 const cloud=storage()
 assert.equal(selectProgressStorage(local,cloud),cloud)
 assert.equal(cloud.getItem('runner-coins'),'21')
