@@ -204,8 +204,6 @@ function scenery(r:number,l:Lane,lo:number,hi:number){
  }
 }
 
-// The test wallet key doubles as the one-time grant marker.
-const testCoinGrant=100_000
 const testWallet='runner-coins-test-v1'
 let storage:ReturnType<typeof selectProgressStorage>
 const stored=(key:string)=>{try{return storage?.getItem(key)??null}catch{return null}}
@@ -214,9 +212,6 @@ function get(k:string){
  if(testBuild&&k==='coins'){
   const balance=stored(testWallet)
   if(balance!==null)return Number(balance)||0
-  const granted=(Number(stored('runner-coins'))||0)+testCoinGrant
-  store(testWallet,String(granted))
-  return granted
  }
  return Number(stored('runner-'+k))||0
 }
