@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import { unzipSync, zipSync } from "fflate";
 
-const dist = new URL("../dist/", import.meta.url);
+const dist = new URL("../release/crazygames/", import.meta.url);
 const release = new URL("../release/", import.meta.url);
 const files = Object.fromEntries(
   await Promise.all(

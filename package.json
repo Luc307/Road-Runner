@@ -12,10 +12,11 @@
     "typecheck": "tsc --noEmit",
     "build": "npm run typecheck && vite build",
     "build:sites": "npm run build -- --mode sites",
-    "package:portal": "npm run build && node scripts/package-portal.mjs",
+    "build:crazygames": "npm run build -- --mode crazygames --outDir release/crazygames",
+    "package:portal": "npm run build:crazygames && node scripts/package-portal.mjs",
     "offline": "npm run build && node scripts/offline.mjs",
     "start": "node scripts/serve.mjs",
-    "test": "node scripts/test-rules.mjs"
+    "test": "node scripts/test-rules.mjs && node scripts/test-progress.mjs"
   },
   "dependencies": {
     "@fontsource-variable/pixelify-sans": "^5.3.1",

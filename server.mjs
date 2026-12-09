@@ -1,7 +1,7 @@
 import {WebSocketServer} from 'ws'
 import {DatabaseSync} from 'node:sqlite'
 import {createHash} from 'node:crypto'
-import {game,player,fillRace,input,step,hit,usePowerUp} from './src/game.ts'
+import {game,player,fillRace,input,step,hit} from './src/game.ts'
 
 export function attach(server){
  const db=new DatabaseSync(process.env.RANK_DB||'ranks.sqlite')
@@ -32,7 +32,6 @@ export function attach(server){
    if(m.cmd==='leave'){leave(c);return}
    if(c.room){
     if(c.room.g&&m.cmd==='input')input(c.room.g,c.p,m.d)
-    if(c.room.g&&m.cmd==='use-item')usePowerUp(c.room.g,c.p)
     return
    }
    if(typeof m.id!=='string'||m.id.length<20)return
@@ -40,7 +39,7 @@ export function attach(server){
    if(m.cmd==='board'){
     send(c,{board:board.all(c.id,day()),own:own.get(day(),c.id),best:best.get(c.id).best,day:day()});return
    }
-   if(!['daily','multi','special'].includes(m.cmd)||![3,5,10].includes(m.size))return
+   if(!['daily','multi'].includes(m.cmd)||![3,5,10].includes(m.size))return
    const daily=m.cmd==='daily'
    let a=[...rooms].find(a=>!daily&&!a.g&&a.type===m.cmd&&a.size===m.size&&a.clients.size<a.size)
    if(!a){a={clients:new Set(),type:m.cmd,size:daily?1:m.size,end:Date.now()+8500,day:day()};rooms.add(a)}

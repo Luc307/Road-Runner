@@ -99,7 +99,7 @@ try{
   const q=await open()
   await click('solo',q);await click('daily',q)
   await q.locator('.board').filter({hasText:'Runner Test'}).waitFor()
-  for(const b of [p,q])await click('special',b)
+  for(const b of [p,q])await click('multi',b)
   await shot('arena')
   for(const b of [p,q])await click('start',b)
   await p.locator('#wait').filter({hasText:'2 / 3'}).waitFor()

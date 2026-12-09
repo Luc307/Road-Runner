@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import {game,player,step,getLane,lane,input,hit,cutoff,near,usePowerUp,vehicleKey} from '../src/game.ts'
+import {game,player,step,getLane,lane,input,hit,cutoff,near} from '../src/game.ts'
 
 {
  const p=player('A',0),g=game(42,0,'solo',[p])
@@ -14,7 +14,7 @@ import {game,player,step,getLane,lane,input,hit,cutoff,near,usePowerUp,vehicleKe
  assert.equal(p.j,0)
 }
 
-for(const type of ['solo','multi','special']){
+for(const type of ['solo','multi']){
  const p=player('A',0),g=game(42,0,type,[p])
  step(g,.1)
  assert.equal(p.j,0,'Standing still requires no input')
@@ -68,8 +68,8 @@ for(let s=0;s<5;s++){
  step(g,1/90)
  assert.ok(!p.j||p.tr!==2,'Bot avoids traffic crossing its path before landing')
 }
-for(const type of ['multi','special']){
- const p=player('Bot',0,0,true),g=game(42,0,type,[p])
+{
+ const p=player('Bot',0,0,true),g=game(42,0,'multi',[p])
  step(g,1/90)
  assert.equal(p.tr,1)
  while(p.j)step(g,1/90)
@@ -89,70 +89,13 @@ for(const type of ['multi','special']){
  assert.equal(p.coins,1)
 }
 {
- const a=player('A',0),b=player('B',1,2),g=game(42,0,'special',[a,b])
+ const a=player('A',0),b=player('B',1,2),g=game(42,0,'multi',[a,b])
  input(g,a,1)
  step(g,.1)
- assert.deepEqual([a.x,a.r],[1,0],'Special uses standard lateral movement')
- assert.ok(Array.from({length:60},(_,r)=>lane(g,r).kind).filter(k=>k!=='g').length<=12)
+ assert.deepEqual([a.x,a.r],[1,0],'Multiplayer uses standard lateral movement')
  hit(g,a,'Splat!')
  step(g,.01)
  assert.ok(g.done&&b.place===1&&a.place===2)
-}
-function powerMatch(){
- const a=player('A',0),b=player('B',1,2),c=player('C',2,4)
- const g=game(42,0,'special',[a,b,c])
- return {g,a,b,c}
-}
-{
- const {g,a,b}=powerMatch()
- const [col,item]=getLane(g,2).drops.entries().next().value
- a.x=b.x=col;a.r=b.r=2
- step(g,.01)
- assert.equal(a.item,item)
- assert.equal(b.item,null,'A lucky block can only be claimed once')
- const [next]=[...getLane(g,2).drops.keys()].filter(x=>x!==col)
- a.x=next;b.x=2
- step(g,.01)
- assert.ok(!g.taken['2/'+next],'A runner holding an item leaves the block available')
-}
-for(const item of ['peel','seeker','shell','rocket','ink','feather']){
- const {g,a,b,c}=powerMatch()
- a.r=3;b.r=2;c.r=4
- a.item=item
- if(item==='peel')b.x=0
- if(item==='shell'||item==='seeker')c.x=0
- if(item==='rocket'){
-  const road=getLane(g,5)
-  road.offset=road.speed=0
-  b.r=c.r=6
-  getLane(g,4).blocks.set(0,0)
- }
- assert.equal(usePowerUp(g,a),true)
- assert.equal(a.item,null)
- for(let i=0;i<20;i++)step(g,.01)
- if(item==='peel')assert.ok(b.ice>g.t)
- if(item==='shell'||item==='seeker'){
-  assert.ok(c.ice>g.t&&b.ice===0)
-  assert.equal(input(g,c,0),undefined,'A spinning runner cannot move')
- }
- if(item==='ink')assert.ok(b.ink===0&&c.ink===0&&a.ink<0)
- if(item==='feather')assert.ok(a.vault&&a.r>4)
- if(item==='rocket'){
-  for(let i=0;i<131;i++)step(g,.01)
-  assert.equal(a.r,10)
-  assert.ok(g.broken['4/0'])
-  assert.ok(g.broken[vehicleKey(getLane(g,5),5,0,g.t)])
- }
-}
-{
- const {g,a,c}=powerMatch()
- c.x=0;c.r=3
- getLane(g,2).blocks.set(0,0)
- a.item='shell'
- usePowerUp(g,a)
- step(g,.25)
- assert.equal(g.projectiles.length,0)
- assert.equal(c.ice,0,'A shell breaks on scenery before reaching the runner behind it')
 }
 for(let s=0;s<5;s++){
  const d=game(100,s,'daily',[player('A',s)])
@@ -161,8 +104,8 @@ for(let s=0;s<5;s++){
  step(d,.05)
  assert.equal(d.players[0].death,'Snatched!')
 }
-for(const type of ['multi','special'])for(const size of [3,5,10]){
- const m=game(42,0,type,Array.from({length:size},(_,i)=>player('Bot',i%5,i-5,true)))
+for(const size of [3,5,10]){
+ const m=game(42,0,'multi',Array.from({length:size},(_,i)=>player('Bot',i%5,i-5,true)))
  for(let i=0;i<20000&&!m.done;i++)step(m,1/90)
  assert.ok(m.done)
  assert.deepEqual(m.players.map(o=>o.place).sort((a,b)=>a-b),Array.from({length:size},(_,i)=>i+1))

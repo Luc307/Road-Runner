@@ -4,8 +4,17 @@ import './style.css'
 import {landProp,landTraffic,landRail,landPlatform} from './land-assets'
 import {drawParkAlpineProp,drawParkAlpineRoad,drawParkAlpineRail,drawLiftCable,drawMouflon} from './park-alpine-assets'
 import {shark,oceanProp,oceanTraffic,oceanPlatform,blueWhale,oceanWarning} from './ocean-assets'
+import {loadCrazyGames,selectProgressStorage} from './crazygames'
 
-const renderer=new T.WebGLRenderer({antialias:true,alpha:true})
+const ui=document.querySelector('main')!
+const renderer=(()=>{
+ try{return new T.WebGLRenderer({antialias:true,alpha:true})}
+ catch(error){
+  ui.innerHTML='<div class="game-message" role="alert">This game needs a browser and device with WebGL 2 enabled.</div>'
+  throw error
+ }
+})()
+const portalSDK=loadCrazyGames()
 renderer.setPixelRatio(Math.min(devicePixelRatio,2))
 document.body.prepend(renderer.domElement)
 const scene=new T.Scene(), camera=new T.OrthographicCamera(-10,10,6,-6,.1,150)
@@ -46,9 +55,11 @@ function box(c:number,x:number,y:number,z:number,w:number,h:number,d:number){
  mesh.setColorAt(count++,colors.get(c)!)
 }
 const white=0xfffdf2,black=0x222035,gold=0xffcb22,red=0xff423a
-import {names,worlds,powerUps,usePowerUp,vehicleKey,mod,cutoff,game,player,fillRace,step,input,getLane,near,type Lane,type Game,type Player,type PowerUp} from './game'
+import {names,worlds,mod,cutoff,game,player,fillRace,step,input,getLane,near,type Lane,type Game,type Player} from './game'
 
-const botsOnly=import.meta.env.MODE==='sites'
+const testBuild=import.meta.env.MODE==='sites'
+const raceURL=import.meta.env.VITE_RACE_URL
+const botsOnly=!raceURL&&(testBuild||import.meta.env.MODE==='crazygames')
 const mascotSize=[.64,.72,1.05,.88,.93]
 const mascotHeight=[1.49,.94,1.30,1.02,.68]
 function mascot(s:number){
@@ -120,7 +131,7 @@ function scenery(r:number,l:Lane,lo:number,hi:number){
   for(let i=lo;i<=hi;i++){
    const b=blocks.get(i),n=mod(i*71+seed,19)
    if(s===3&&mod(i+Math.floor(seed/4),11)<3)box(0xe4f0e6,i,.001,.04,.96,.012,.72)
-   if(b!==undefined&&!g.broken[r+'/'+i]){
+   if(b!==undefined){
     prop(s,i,b,n)
    }else if(n<5&&s!==1){
     box(tint[s],i+.24,0,.19,.24,.022,.13)
@@ -179,7 +190,6 @@ function scenery(r:number,l:Lane,lo:number,hi:number){
     else if(s===1||s===3)drawParkAlpineRail(box,s,l.length)
     else landRail(box,s,l.length,time)
    }else{
-    if(g.broken[vehicleKey(l,r,x,worldTime())])continue
     const index=Math.round((x-l.offset-l.speed*(worldTime()))/l.gap)
     const variant=mod(l.variant+index*17,1000)
     if(s===4)oceanTraffic(box,variant,l.length,time)
@@ -195,34 +205,48 @@ function scenery(r:number,l:Lane,lo:number,hi:number){
  }
 }
 
-const ui=document.querySelector('main')!
 // The test wallet key doubles as the one-time grant marker.
 const testCoinGrant=100_000
 const testWallet='runner-coins-test-v1'
+let storage:ReturnType<typeof selectProgressStorage>
+const stored=(key:string)=>{try{return storage?.getItem(key)??null}catch{return null}}
+const store=(key:string,value:string)=>{try{storage?.setItem(key,value)}catch{}}
 function get(k:string){
- try{
-  if(botsOnly&&k==='coins'){
-   const balance=localStorage.getItem(testWallet)
-   if(balance!==null)return Number(balance)||0
-   const granted=(Number(localStorage.getItem('runner-coins'))||0)+testCoinGrant
-   localStorage.setItem(testWallet,String(granted))
-   return granted
-  }
-  return Number(localStorage.getItem('runner-'+k))||0
- }catch{return 0}
+ if(testBuild&&k==='coins'){
+  const balance=stored(testWallet)
+  if(balance!==null)return Number(balance)||0
+  const granted=(Number(stored('runner-coins'))||0)+testCoinGrant
+  store(testWallet,String(granted))
+  return granted
+ }
+ return Number(stored('runner-'+k))||0
 }
 function save(k:string,v:number){
- try{localStorage.setItem(botsOnly&&k==='coins'?testWallet:'runner-'+k,String(v))}catch{}
+ store(testBuild&&k==='coins'?testWallet:'runner-'+k,String(v))
 }
 let audio:AudioContext|undefined
+let audioOutput:GainNode|undefined
+let portalMuted=false,adPlaying=false
+const silent=()=>!!muted||portalMuted||adPlaying
+function syncAudio(){
+ if(audioOutput)audioOutput.gain.value=silent()?0:1
+}
 function tone(f:number,end:number,d=.1){
- if(muted||!audio)return
+ if(silent()||!audio||!audioOutput)return
  const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime
  o.type='square';o.frequency.value=f;o.frequency.exponentialRampToValueAtTime(end,t+d)
  g.gain.value=.035;g.gain.exponentialRampToValueAtTime(.0001,t+d)
- o.connect(g);g.connect(audio.destination);o.start();o.stop(t+d)
+ o.connect(g);g.connect(audioOutput);o.start();o.stop(t+d)
 }
-function activate(){if(!muted){audio??=new AudioContext();void audio.resume()}}
+function activate(){
+ if(silent()||!window.AudioContext)return
+ if(!audio){
+  audio=new AudioContext()
+  audioOutput=audio.createGain()
+  audioOutput.connect(audio.destination)
+ }
+ if(audio.state!=='running')void audio.resume().catch(()=>{})
+}
 const icons:Record<string,string>={
  play:'M5 2h3v2h3v2h3v2h3v2h2v4h-2v2h-3v2h-3v2H8v2H5Z',
  pause:'M4 3h6v18H4zM14 3h6v18h-6z',
@@ -284,16 +308,17 @@ function resize(){renderer.setSize(innerWidth,innerHeight)}
 resize();window.onresize=resize
 const day=()=>Math.floor(Date.now()/86400000)
 function read(k:string,fallback:string){
- try{const v=localStorage.getItem(k)||fallback;localStorage.setItem(k,v);return v}catch{return fallback}
+ const value=stored(k)
+ if(value!==null)return value
+ store(k,fallback)
+ return fallback
 }
-const id=read('runner-id',Array.from(crypto.getRandomValues(new Uint32Array(5))).join('-'))
 const clean=(v:string)=>v.replace(/[^a-z0-9 _-]/gi,'').trim().slice(0,15)||'Runner'
-let nickname=clean(read('runner-name','Player '+id.slice(0,4)))
-let muted=get('mute'),skin=get('skin'),pick=skin,size=3
+let id='',nickname='',muted=0,skin=0,pick=0,size=3
 const owned=(s:number)=>!s||!!get('owned'+s)
 const add=(k:string,v:number)=>save(k,get(k)+v)
 const cash=()=>get('coins')
-let page='solo',mode='menu',me=0,time=0,cam=0,cx=0,cameraEdge=0,renderTime=0,ended=0,paid=0,online=false
+let page='solo',mode='loading',me=0,time=0,cam=0,cx=0,cameraEdge=0,renderTime=0,ended=0,paid=0,online=false
 const held=new Map<string,number>()
 let charge=0
 let pointer:{id:number,x:number,y:number}|undefined
@@ -334,7 +359,7 @@ function viewHeight(ratio:number,multi:boolean){
 function draw(dt:number){
  count=0
  const p=self(),menu=mode==='menu'||mode==='queue',multi=g.players.length>1
- const charging=mode==='run'&&!dialog.open&&!p.death&&p.ice<=Math.max(0,g.t)&&(held.size>0||pointer!==undefined)
+ const charging=mode==='run'&&!dialog.open&&!p.death&&(held.size>0||pointer!==undefined)
  charge+=((charging?1:0)-charge)*(1-Math.exp(-30*dt))
  samplePlayers(dt)
  const ratio=innerWidth/innerHeight,clock=worldTime(),ceremony=g.done&&multi
@@ -369,31 +394,18 @@ function draw(dt:number){
  for(let r=Math.floor(-tz-height*.74-width*.16-3);r<-tz+height*.74+width*.16+3;r++){
   const l=getLane(g,r)
   scenery(r,l,Math.floor(tx-bound),Math.ceil(tx+bound))
-  for(const x of l.drops.keys()){
-   if(g.taken[r+'/'+x])continue
-   at(x,-r)
-   box(0xc66521,0,0,0,.60,.44,.60)
-   box(0xffcd38,0,.08,0,.54,.39,.54)
-   for(const [u,v] of luckyMark)box(black,u,.475,v,.062,.02,.062)
-  }
  }
  if(multi&&!ceremony){
   at(0,-cameraEdge)
   for(let i=-8;i<=8;i++)box(red,i,.08,0,.74,.018,.09)
  }
- for(const s of g.projectiles){
-  at(s.x,-s.r,s.kind==='peel'?.05:.28,Math.PI-s.d*Math.PI/2)
-  const color=s.kind==='peel'?gold:s.kind==='shell'?0x71d942:0x42afff
-  box(color,0,0,0,.45,.21,.42)
-  box(s.kind==='peel'?0xcd8618:white,0,.17,0,.20,.09,.19)
- }
  g.players.forEach((o,i)=>{
-  const v=smooth.get(i)!,spinning=o.ice>clock
+  const v=smooth.get(i)!
   const facing=menu?1.22:ceremony&&i===watch?.95:Math.PI-o.d*Math.PI/2
   v.facing+=(mod(facing-v.facing+Math.PI,2*Math.PI)-Math.PI)*(1-Math.exp(-35*dt))
   const x=v.x,z=-v.r,dead=ceremony&&i===watch?'':o.death,t=g.t-o.at+(g.done?time-ended:0)
   const hop=Math.sin(v.j*Math.PI)
-  v.lift+=(hop*(o.vault?1.55:.39)-v.lift)*(1-Math.exp(-38*dt))
+  v.lift+=(hop*.39-v.lift)*(1-Math.exp(-38*dt))
   const jumpHeight=v.lift
   v.tag.hidden=!multi||!!dead||ceremony
   if(dead&&t>1.25&&multi)return
@@ -405,7 +417,7 @@ function draw(dt:number){
   at(x,z,ground)
   box(k==='g'?[0xc9874f,0x77983d,0xb29341,0x465471,0x8985a7][g.theme]:k==='w'?0x684436:0x353848,.19,0,.03,.83,.008,.46)
   if(multi&&!dead){
-   const c=spinning?0x57edff:i===me?gold:0xef6357
+   const c=i===me?gold:0xef6357
    box(c,0,.012,0,.78,.016,.75)
 
    const pos=new T.Vector3(x,ground+mascotHeight[o.s]*mascotSize[o.s]+.19+jumpHeight,z).project(camera)
@@ -421,18 +433,9 @@ function draw(dt:number){
    const squash=i===me&&!v.j?charge*.23:0
    const stance=v.j ? .91+hop*.17:1+.018*Math.sin(time*5)-Math.max(squash,landing)
    v.stance+=(stance-v.stance)*(1-Math.exp(-55*dt))
-   if(o.rocket>clock){
-    at(x,z,ground+.12,Math.PI)
-    box(0x47436f,0,0,0,.62,.51,.81)
-    box(0xf47157,0,.1,.47,.42,.33,.23)
-    box(0xffad43,0,.18,-.64,.24,.21,.55+.22*Math.sin(time*40))
-    box(0xffe26d,0,.20,-.77,.12,.12,.35)
-    box(0x9deaff,0,.42,.1,.36,.13,.29)
-   }else{
-    const cheer=ceremony&&i===watch&&!reducedMotion.matches?Math.abs(Math.sin((time-ended)*6))*.48:0
-    at(x+escape*11,z-escape*4,ground+(dead?lift:jumpHeight+cheer),v.facing+(spinning?clock*24:0),dead&&!eagle?.13:v.stance,mascotSize[o.s])
-    mascot(o.s)
-   }
+   const cheer=ceremony&&i===watch&&!reducedMotion.matches?Math.abs(Math.sin((time-ended)*6))*.48:0
+   at(x+escape*11,z-escape*4,ground+(dead?lift:jumpHeight+cheer),v.facing,dead&&!eagle?.13:v.stance,mascotSize[o.s])
+   mascot(o.s)
   }
   if(dead&&!eagle&&t<.72){
    at(x,z)
@@ -457,23 +460,14 @@ const art:Record<string,string>={
  profile:'..bbbbbbbb../.bccccccccb./.bcwwwwwwcb./.bcwwwwwwcb./.bccccccccb./.bckkkcccwb./.bcoooccwwb./.bcgggccwwb./.brrrrrcccb./.bbbbbbbbbb.',
  solo:'....kkkff..../....kwwkkwkk./....kkkwwkww./....kwwkkwkk./....kkkwwkww./....s..kkwkk./....s......../....s......../...sss......./..bbbbb......',
  multi:'..bbb...rrr../.bcccb.rfffr./.bcckb.rkffr./.bcooo.ooofr./bbcccb.rfffrr/bccccb.rffffr/.bbbb...rrrr./..oo.....oo..',
- special:'......yy...../.....yyy...../....wyy....../...wyy......./..wyyyyyyyy../.yyyyyyyyy.../oooooyyyy..../....yyyy...../....yyo....../...yyo......./...yo......../..o..........',
  trophy:'..yyyyyyy../oyywwyyyyyo/y.ywyyyyy.y/y.ywyyyyy.y/oyyyyyyyyyo/..oyyyyyo../...ooooo.../.....y...../....oyo..../...yyyyy.../..kkkkkkk..',
  coin:'..oooooo../.oyyyyyyo./oywwyyyyyo/oywoddoyyo/oyydyyyyyo/oyydyyyyyo/oyydyyyyyo/oyyoddoyyo/.oyyyyyyo./..oooooo..',
  lock:'..kkkkk../.kswwwsk./.kw...wk./.ks...sk./ooooooooo/yywwyyyyy/yyyykyyyy/yyyykyyyy/ooooooooo',
  gift:'..rr.rr../.rffrffr./.rrr.rrr./yyyyryyyy/wwwwfyyyy/ooooroooo/.yyyryyy./.yyyryyy./.ooorooo.',
  edit:'.......rr/......wrr/.....yow./....yyo../...yyo.../..yyo..../.yyo...../.ww....../k........',
  star:'.....y...../....yyy..../....yyy..../yyyyyyyyyyy/.ywyyyyyyy./..yyyyyyy../...yyyyy.../..yyyoyyy../..yo...oy..',
- block:'ooooooo/oyyyyyo/oykkkyo/oyyykyo/oyykyyo/oyyyyyo/oyykyyo/ooooooo',
- peel:'....k..../....yy.../...yyy.../..yyoyy../.yy.o.yy./yy..o..yy/kk.....kk',
- seeker:'..ccccc../.cbbbccc./cbccbccbc/cbbbccbbc/cbcbbcbcc/.cbbbbbc./..wwwww..',
- shell:'..hhhhh../.hmmmhmh./hmhhmhmhh/hmmhhmmmh/hmhhmmhmh/.hmmmmmh./..wwwww..',
- rocket:'...rr.../..rrrr../.rssssr./.rsccsr./.kkcckk./.kkkkkk./.k.oo.k./...yy...',
- ink:'..kkkkk../.kkbbkkk./kkkbbkkkk/kwwkkkwwk/kwbkkkbwk/.kkkkkkk./.kk.k.kk./.k..k..k.',
- feather:'.....ww./....www./...wwcw./..wwcww./.wwcww../wwcww.../.ccw..../c.......',
  heart:'.rrr.rrr./rfffrfffr/rwffffffr/rfffffffr/.rfffffr./..rfffr../...rfr.../....r....',
  shield:'ccccccccc/bwwcccccb/bwccccccb/bcccccccb/bcccccccb/.bcccccb./..bcccb../...bcb.../....b....',
- ice:'c...c...c/.c.ccc.c./..c.c.c../.c.cwc.c./cccwwwccc/.c.cwc.c./..c.c.c../.c.ccc.c./c...c...c',
  machine:'...rrrrrrr.../..ccccccccc../.cwwccccccwc./.cwcccyyccwc./.ccrrcoobbcc./.cyyddbbffcc./..oobbddrrc../..rrrrrrrrr../.rffrwwwrrfr./.rffrskwrrfr./.rffrrrrrrfr./.rrrkkkkkrrr./.dddkkkkkddd.'
 }
 const palette:Record<string,string>={k:'#202643',w:'#fffef0',s:'#9dafcb',r:'#fa454f',f:'#ff8190',d:'#bc3541',o:'#ef8b1c',y:'#ffdc32',b:'#2886df',c:'#65e3ff',g:'#ffc478',h:'#297247',m:'#a7e951'}
@@ -484,15 +478,11 @@ function pix(key:string){
 function btn(id:string,content:string,cls='',label='',disabled=false){
  return '<button '+(disabled?'disabled ':'')+'class="'+cls+'" data-id="'+id+'" '+(label?'aria-label="'+label+'"':'')+'>'+content+'</button>'
 }
-const tabs=['shop','solo','multi','special'],titles=['Shop','Classic','Multiplayer','Power-Up Rush']
-const itemNames:Record<PowerUp,string>={peel:'Banana Peel',seeker:'Leader Shell',shell:'Green Shell',rocket:'Rocket Dash',ink:'Ink Squid',feather:'Feather'}
-const itemHints:Record<PowerUp,string>={peel:'Drops behind you',seeker:'Chases first place',shell:'Shoots straight ahead',rocket:'Smashes through seven tiles',ink:'Blurs opponents for two seconds',feather:'Jumps over a tile'}
-const luckyMark=art.block.split('/').slice(1,-1).flatMap((row,z)=>[...row].flatMap((c,x)=>
- c==='k'?[[(x-3)*.06,(z-2.5)*.06]]:[]))
+const tabs=['shop','solo','multi'],titles=['Shop','Classic',botsOnly?'Bot Match':'Multiplayer']
 const coins=(n:number)=>pix('coin')+' '+n.toLocaleString()
 const head=(i:number)=>'<img draggable="false" class="head" src="'+heads[i]+'" alt="">'
 const startButton=(id='start',t='PLAY')=>btn(id,icon('play')+t,'go')
-const sound=()=>btn('audio',icon(muted?'mute':'sound'),'square',muted?'Enable sound':'Mute')
+const sound=()=>btn('audio',icon(silent()?'mute':'sound'),'square',portalMuted?'Muted by CrazyGames':muted?'Enable sound':'Mute',portalMuted)
 const scenerySVG='<svg class="vista" viewBox="0 0 420 220" preserveAspectRatio="none"><path fill="#fff" opacity=".85" d="M20 53h17V42h40v9h24v10H20zM300 32h17V20h37v7h31v13h-85z"/><path fill="currentColor" opacity=".58" d="M0 98h20V81h45v6h8v27h13v21h37v-15h32v23h140v-29h41v-26h9V67h50v20h10v28h15v105H0z"/><path fill="currentColor" d="M0 125h37v10h34v16h240v-9h51v-21h58v99H0z"/></svg>'
 function showcase(i:number,browse=true){
  return '<div class="showcase world'+i+'">'+scenerySVG+'<div class="records">Runs '+get('runs'+i)+' &nbsp; Best '+get('record'+i)+'</div><img class="island" alt="" src="'+islands[i]+'">'+(browse?btn('prev','❮','arr','Previous runner')+btn('next','❯','arr right','Next runner'):'')+'<div class="caption"><div>'+names[i]+'<small>'+worlds[i]+'</small></div>'+(browse?i===skin?'<b>✓ Equipped</b>':btn(owned(i)?'equip':'shop',owned(i)?'Equip':'Unlock','gold'):'')+'</div></div>'
@@ -501,7 +491,7 @@ type Entry={score:number,name:string,pos:number,mine:number}
 let board:Entry[]|undefined,own:Entry|undefined,serverDay=day(),connection='',ws:WebSocket|undefined
 function profile(){
  const stats=[['solo','Singleplayer record',get('best')],['trophy','Total wins',get('multi')+get('special')],['coin','Cash',cash()],['star','Best daily rank',get('rank')?'#'+get('rank'):'—']]
- return '<div class="split"><div class="stats"><div class="name">'+head(skin)+'<div><small>PLAYER</small>'+nickname+'</div>'+btn('rename',pix('edit'),'plain','Edit name')+'</div>'+stats.map(([ic,k,v],i)=>'<div class="stat">'+pix(String(ic))+k+'<strong>'+v+'</strong></div>'+(i===1?'<div class="wins">Classic <b>'+get('multi')+'</b> Power-Up Rush <b>'+get('special')+'</b></div>':'')).join('')+'</div></div>'
+ return '<div class="split"><div class="stats"><div class="name">'+head(skin)+'<div><small>PLAYER</small>'+nickname+'</div>'+btn('rename',pix('edit'),'plain','Edit name')+'</div>'+stats.map(([ic,k,v])=>'<div class="stat">'+pix(String(ic))+k+'<strong>'+v+'</strong></div>').join('')+'</div></div>'
 }
 const rarity=['Common','Rare','Epic','Mythic','Legendary']
 const pool=()=>names.map((_,i)=>i).filter(i=>!owned(i))
@@ -524,30 +514,21 @@ function clock(ms:number){
  return new Date(Math.min(86399,Math.ceil(ms/1000))*1000).toISOString().slice(11,19)
 }
 const hour=3600000
-type Ads={requestAd:(type:string,callbacks:{adStarted:()=>void,adFinished:()=>void,adError:()=>void})=>void}
-type SDK={ad:Ads,init:()=>Promise<void>,environment:string}
-let provider:Ads|undefined
-const ads=()=>provider
-if((import.meta as ImportMeta & {env:{VITE_CRAZYGAMES?:string}}).env.VITE_CRAZYGAMES==='1'){
- const script=document.createElement('script')
- script.src='https://sdk.crazygames.com/crazygames-sdk-v3.js'
- script.onload=async()=>{
-  try{
-   const sdk=(window as unknown as {CrazyGames:{SDK:SDK}}).CrazyGames.SDK
-   await sdk.init()
-   if(sdk.environment==='crazygames')provider=sdk.ad
-   if(mode==='menu'&&page==='shop')menu()
-  }catch{}
- }
- document.head.append(script)
+type SDK=NonNullable<Awaited<typeof portalSDK>>
+let provider:SDK['ad']|undefined, portalGame:SDK['game']|undefined
+function reportPlaying(playing:boolean){
+ try{
+  if(playing)portalGame?.gameplayStart()
+  else portalGame?.gameplayStop()
+ }catch{}
 }
 function shop(){
  const locked=pool()
  return '<section class="prize"><h2>Prize machine</h2><div class="reel"><div class="track">'+[1,0,3,1,4,2,0,3,1].map(card).join('')+'</div></div>'+
- (locked.length||botsOnly?btn('spin','SPIN <span>'+coins(100)+'</span>','gold spin'):'<p>Collection complete</p>')+
- '</section><h3>Gifts</h3><div class="trio">'+['Daily gift','3-hour gift','Watch ad'].map((t,i)=>{
+ (locked.length||testBuild?btn('spin','SPIN <span>'+coins(100)+'</span>','gold spin'):'<p>Collection complete</p>')+
+ '</section><h3>Gifts</h3><div class="trio">'+(provider?['Daily gift','3-hour gift','Watch ad']:['Daily gift','3-hour gift']).map((t,i)=>{
  const wait=giftWait(i)
- return '<div class="gift">'+pix(i===2?'coin':'gift')+'<div>'+t+'<small>+'+[35,15,10][i]+' coins</small></div>'+btn('gift'+i,i===2?ads()?'Watch':'Unavailable':wait?clock(wait):'Claim','blue','',i===2?!ads():!!wait)+'</div>'
+ return '<div class="gift">'+pix(i===2?'coin':'gift')+'<div>'+t+'<small>+'+[35,15,10][i]+' coins</small></div>'+btn('gift'+i,i===2?'Watch':wait?clock(wait):'Claim','blue','',!!wait)+'</div>'
  }).join('')+'</div><h3>Challenges</h3><div class="trio">'+[0,1,2].map(i=>{
  const {label,goal,progress}=challenge(i)
  return '<div class="task"><div>'+label+' <span>+'+coins(20)+'</span></div><progress value="'+progress+'" max="'+goal+'"></progress> '+progress+'/'+goal+btn('claim'+i,'Claim','gold','Claim 20 coins',progress<goal)+'</div>'
@@ -559,10 +540,9 @@ function daily(){
  return '<div class="dailyhead">'+btn('solo','❮ Classic')+'<div>'+worlds[serverDay%5]+'<small>'+names[serverDay%5]+' · Resets 00:00 UTC</small></div>'+head(serverDay%5)+'</div><h3>Daily leaderboard '+btn('refresh','↻','plain','Refresh')+'</h3><div class="board">'+(!board?connection||'Connecting…':!board.length?'No scores yet. Set the first record!':board.map(e=>'<div class="'+(e.mine?'mine':'')+'">#'+e.pos+'　'+clean(e.name)+'<strong>'+e.score+'</strong></div>').join(''))+'</div><div class="bar">'+(own?'You · #'+own.pos+' · '+own.score:'Same course every attempt')+startButton('start','COMPETE')+'</div>'
 }
 function lobby(){
- const sp=page==='special'
  const opponents=botsOnly?'All opponents are bots.':'First runner sets the world. Bots join after 9 seconds.'
  const playLabel=botsOnly?'PLAY VS BOTS':'FIND MATCH'
- return '<div class="split">'+showcase(skin,false)+'<div class="rules"><h2>Last runner standing</h2><p>'+(sp?'Grab lucky blocks on an easier course. Use your item with Enter or tap it.':'Keep up or get snatched.')+' '+opponents+'</p><div class="sizes">'+[3,5,10].map(n=>btn('size'+n,String(n),n===size?'gold':'')).join('')+' players</div><p>Win +'+size*5+' coins · Lose up to 5</p>'+startButton('start',playLabel)+'</div></div>'+(sp?'<div class="power-guide">'+powerUps.map(item=>'<div>'+pix(item)+'<b>'+itemNames[item]+'</b><small>'+itemHints[item]+'</small></div>').join('')+'</div>':'')
+ return '<div class="split">'+showcase(skin,false)+'<div class="rules"><h2>Last runner standing</h2><p>Keep up or get snatched. '+opponents+'</p><div class="sizes">'+[3,5,10].map(n=>btn('size'+n,String(n),n===size?'gold':'')).join('')+' players</div><p>Win +'+size*5+' coins · Lose up to 5</p>'+startButton('start',playLabel)+'</div></div>'
 }
 function menu(){
  if(spinning)return
@@ -571,8 +551,8 @@ function menu(){
  ui.className='menu '+page
  const header='<header>'+logo+'<h1>'+ (page==='daily'?'Daily compete':titles[index])+'</h1><div>'+sound()+btn('shop',coins(cash()),'wallet')+'</div></header>'
  const nav='<nav>'+tabs.map((t,i)=>btn(t,pix(t)+'<span>'+titles[i]+'</span>',i===index?'active':'')).join('')+'</nav>'
- const dailyLabel=botsOnly?'Unavailable on this test build':'Global leaderboard'
- const body=page==='shop'?shop():page==='daily'?daily():page==='solo'?btn('daily',pix('trophy')+'<span>Daily Compete</span>','banner',dailyLabel,botsOnly):lobby()
+ const body=page==='shop'?shop():page==='daily'?daily():page==='solo'?
+  (botsOnly&&!testBuild?startButton('start'):btn('daily',pix('trophy')+'<span>Daily Compete</span>','banner',botsOnly?'Unavailable on this test build':'Global leaderboard',botsOnly)):lobby()
  ui.innerHTML=header+'<div class="wrap"><article>'+body+'</article></div>'+nav
  if(scroll)ui.querySelector('.wrap')!.scrollTop=scroll
 }
@@ -603,9 +583,10 @@ function send(cmd:string,d?:number){
 function connect(){
  if(botsOnly)return
  if(ws&&ws.readyState<2)return
- connection='Server unavailable. Open the hosted game.'
- if(location.protocol==='file:')return
- ws=new WebSocket(new URL('race',location.href.replace(/^http/,'ws')))
+ connection='Match server unavailable. Try again.'
+ if(!raceURL&&location.protocol==='file:')return
+ try{ws=new WebSocket(raceURL||new URL('race',location.href.replace(/^http/,'ws')))}
+ catch{return}
  ws.onopen=()=>{connection='';send('board');if(mode==='queue')send(page)}
  ws.onclose=()=>{
   connection='Disconnected. Try again.';board=undefined
@@ -630,28 +611,30 @@ function connect(){
  }
 }
 function go(tab:string){
+ if(mode==='run')reportPlaying(false)
  if(mode==='queue'||mode==='run'&&online)send('leave')
  if(spinning)return
- cancelInput();dialog.close();mode='menu';page=tab;online=false;me=0;queued=undefined;renderer.domElement.classList.remove('inked')
+ cancelInput();dialog.close();mode='menu';page=tab;online=false;me=0;queued=undefined
  if(tab==='shop')pick=skin
  g=fresh(tab==='daily'?serverDay%5:skin)
  g.players[0].s=skin
  resetView()
  if(tab==='daily'||tab==='shop'){connect();send('board')}
- if(tab==='multi'||tab==='special')connect()
+ if(tab==='multi')connect()
  menu()
 }
-let prevCoins=0,prevItem=-10,prevDeath='',hudText='',reward=0
+let prevCoins=0,prevDeath='',hudText='',reward=0
 function begin(net:boolean){
  cancelInput();mode='run';online=net
+ reportPlaying(true)
  if(!net&&g.players.length===1){
   g.trail=viewHeight(innerWidth/innerHeight,false)*.30/verticalPerRow
   g.edge=self().r-g.trail
  }
  resetView();if(net)snapshot()
- prevCoins=0;prevItem=-10;prevDeath=hudText=''
+ prevCoins=0;prevDeath=hudText=''
  ui.className='play'
- ui.innerHTML='<header><strong id="score"></strong><div><span id="count"></span>'+btn('pause',icon('pause'),'square',net?'Leave match':'Pause')+'</div></header><div id="cue"></div><div id="status"></div><div id="slot" data-item=""></div><div id="ink-warning" hidden>'+pix('ink')+'<span>Ink incoming!</span></div>'
+ ui.innerHTML='<header><strong id="score"></strong><div><span id="count"></span>'+btn('pause',icon('pause'),'square',net?'Leave match':'Pause')+'</div></header><div id="cue"></div><div id="status"></div>'
 }
 function start(){
  dialog.close()
@@ -677,7 +660,8 @@ function start(){
 }
 function finish(){
  if(mode!=='run')return
- cancelInput();dialog.close();mode='finish';ended=time;renderer.domElement.classList.remove('inked')
+ reportPlaying(false)
+ cancelInput();dialog.close();mode='finish';ended=time
  const p=self(),multi=g.players.length>1,win=multi&&p.place===1
  add('runs'+p.s,1)
  save('record'+p.s,Math.max(get('record'+p.s),p.score))
@@ -711,23 +695,14 @@ function hud(){
    if(l.kind==='l'&&crossingLamp(l,g.t)>=0){tone(470,315,.24);lastAlarm=time;break}
   }
  }
- if(p.coins>prevCoins||p.got>prevItem)tone(780,1580,.22)
+ if(p.coins>prevCoins)tone(780,1580,.22)
  if(p.death&&!prevDeath)tone(260,38,.45)
- prevCoins=p.coins;prevItem=p.got;prevDeath=p.death
+ prevCoins=p.coins;prevDeath=p.death
  const behind=multi&&p.r<cutoff(g)+3
  const countdown=online||multi
- const inkAge=g.t-p.ink
- ui.querySelector<HTMLElement>('#ink-warning')!.hidden=inkAge>=.65
- renderer.domElement.classList.toggle('inked',inkAge>=.65&&inkAge<2.65)
- const cue=g.t<0?countdown?String(Math.ceil(-g.t)):'READY':g.t<.42&&countdown?'GO!':p.death?'#'+p.place+' · Spectating':p.ice>g.t?'Spinout!':behind?'Keep up!':''
+ const cue=g.t<0?countdown?String(Math.ceil(-g.t)):'READY':g.t<.42&&countdown?'GO!':p.death?'#'+p.place+' · Spectating':behind?'Keep up!':''
  const status=multi?g.players.filter(o=>!o.death).length+' left':''
- const item=p.death?null:p.item
- const stamp=[p.score,p.coins,cue,status,item].join('/')
- const slot=ui.querySelector<HTMLElement>('#slot')!
- if(slot.dataset.item!==(item??'')){
-  slot.dataset.item=item??''
-  slot.innerHTML=item?btn('use-item',pix(item)+'<kbd>Enter</kbd>','item-button gold','Use '+itemNames[item]):''
- }
+ const stamp=[p.score,p.coins,cue,status].join('/')
  if(stamp===hudText)return
  hudText=stamp
  ui.querySelector('#score')!.textContent=String(p.score)
@@ -745,17 +720,21 @@ function action(k:string){
  if(tabs.includes(k)||k==='daily')return go(k)
  if(k==='leave')return go(page)
  if(k==='start')return start()
- if(k==='use-item')return activateItem()
  if(k==='refresh'){connect();send('board');return}
  if(k==='pause'){
   cancelInput()
-  if(!online)mode='pause'
+  if(!online){mode='pause';reportPlaying(false)}
   modal('<h2>'+(online?'Leave match?':'Paused')+'</h2>'+(online?'<p>The game continues. Leaving forfeits this run.</p>':'')+sound()+' '+btn('leave','Leave')+' '+btn('close','Resume','gold'))
   return
  }
- if(k==='close'){dialog.close();if(mode==='pause')mode='run';return}
+ if(k==='close'){
+  dialog.close()
+  if(mode==='pause'){mode='run';reportPlaying(true)}
+  return
+ }
  if(k==='audio'){
-  save('mute',muted=1-muted);activate()
+  if(portalMuted)return
+  save('mute',muted=1-muted);syncAudio();activate()
   if(dialog.open){dialog.querySelector('[data-id=audio]')!.outerHTML=sound();return}
  }
  if(k==='rename'){
@@ -764,7 +743,7 @@ function action(k:string){
  }
  if(k==='save'){
   nickname=clean(dialog.querySelector('input')!.value)
-  try{localStorage.setItem('runner-name',nickname)}catch{}
+  store('runner-name',nickname)
   dialog.close()
  }
  if(k.startsWith('size'))size=Number(k.slice(4))
@@ -786,12 +765,12 @@ function action(k:string){
    const settle=(ok:boolean)=>{
     if(complete)return
     complete=true;clearTimeout(timer);dialog.removeAttribute('data-ad')
-    void audio?.resume()
+    adPlaying=false;syncAudio()
     if(ok)award(10);else notice('No ad available')
    }
    dialog.setAttribute('data-ad','')
    const timer=setTimeout(()=>settle(false),120000)
-   try{provider.requestAd('rewarded',{adStarted:()=>{void audio?.suspend()},adFinished:()=>settle(true),adError:()=>settle(false)})}catch{settle(false)}
+   try{provider.requestAd('rewarded',{adStarted:()=>{if(!complete){adPlaying=true;syncAudio()}},adFinished:()=>settle(true),adError:()=>settle(false)})}catch{settle(false)}
    return
   }
   if(giftWait(i))return
@@ -799,7 +778,7 @@ function action(k:string){
  }
  if(k==='spin'){
   const locked=pool()
-  if(spinning||(!locked.length&&!botsOnly))return
+  if(spinning||(!locked.length&&!testBuild))return
   if(cash()<100)return notice('Need '+(100-cash())+' more coins')
   const candidates=locked.length?locked:names.map((_,i)=>i)
   let roll=Math.random()*candidates.reduce((n,i)=>n+weight[i],0)
@@ -840,14 +819,9 @@ function action(k:string){
 }
 document.onclick=e=>{const b=(e.target as Element).closest('button');if(b&&!b.disabled)action(b.dataset.id!)}
 dialog.oncancel=e=>{e.preventDefault();if(!dialog.hasAttribute('data-ad'))action(['queue','result'].includes(mode)?'leave':'close')}
-function activateItem(){
- if(mode!=='run'||dialog.open||!self().item||self().death)return
- activate()
- if(online?send('use-item'):usePowerUp(g,self()))tone(360,900,.14)
-}
 function move(d:number){
  if(mode==='menu'&&page==='solo')start()
- if(mode!=='run'||dialog.open||self().death||self().ice>Math.max(0,g.t))return
+ if(mode!=='run'||dialog.open||self().death)return
  activate()
  if(g.t>=0&&(online?send('input',d):input(g,self(),d)))tone(245+self().s*45,455,.068)
 }
@@ -864,9 +838,6 @@ window.onkeydown=e=>{
   if(mode==='run')action('pause')
   else if(mode==='menu')go(page==='daily'?'solo':'shop')
   return
- }
- if(key==='enter'&&mode==='run'&&g.type==='special'){
-  e.preventDefault();if(!e.repeat)activateItem();return
  }
  const keys=['arrowup','arrowright','arrowdown','arrowleft','w','d','s','a']
  const direction=key===' '&&!(e.target instanceof HTMLButtonElement)?0:keys.indexOf(key)
@@ -901,6 +872,8 @@ renderer.domElement.onpointercancel=renderer.domElement.onlostpointercapture=e=>
 }
 window.onblur=()=>{cancelInput();if(mode==='run'&&!online)action('pause')}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)cancelInput()})
+document.addEventListener('touchend',activate)
+document.addEventListener('contextmenu',e=>{if(!(e.target instanceof HTMLInputElement))e.preventDefault()})
 let stamp=day()
 setInterval(()=>{
  if(page==='shop'&&mode==='menu'){
@@ -913,11 +886,36 @@ setInterval(()=>{
  }
  if(stamp!==day()){stamp=day();if(mode==='menu')go(page)}
 },500)
-go(page)
+async function initialize(){
+ const sdk=await portalSDK
+ let local:Storage|undefined
+ try{local=localStorage}catch{}
+ storage=selectProgressStorage(local,sdk?.data)
+ id=read('runner-id',Array.from(crypto.getRandomValues(new Uint32Array(5))).join('-'))
+ nickname=clean(read('runner-name','Player '+id.slice(0,4)))
+ muted=get('mute')?1:0
+ const equipped=get('skin')
+ skin=names[equipped]&&owned(equipped)?equipped:0
+ if(sdk){
+  portalGame=sdk.game
+  if(import.meta.env.VITE_CRAZYGAMES_REWARDED==='1')provider=sdk.ad
+  const applySettings=({muteAudio}:{muteAudio:boolean})=>{
+   portalMuted=!!muteAudio
+   syncAudio()
+   for(const button of document.querySelectorAll('[data-id=audio]'))button.outerHTML=sound()
+  }
+  try{
+   applySettings(sdk.game.settings)
+   sdk.game.addSettingsChangeListener(applySettings)
+  }catch{}
+ }
+ go(page)
+}
+void initialize()
 let last=performance.now()
 renderer.setAnimationLoop(now=>{
  const dt=Math.max(0,Math.min(.06,(now-last)/1000));last=now
- if(mode==='pause'||mode==='menu'&&page==='shop')return
+ if(mode==='loading'||mode==='pause'||mode==='menu'&&page==='shop')return
  time+=dt
  if(mode==='menu'||mode==='queue')g.t+=dt
  if(mode==='queue'&&queued&&time>=queueUntil){
