@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import {game,player,step,getLane,lane,input,hit,cutoff,near} from '../src/game.ts'
+import {game,player,step,getLane,lane,input,hit,cutoff,near,usePowerUp} from '../src/game.ts'
 
 {
  const p=player('A',0),g=game(42,0,'solo',[p])
@@ -14,7 +14,7 @@ import {game,player,step,getLane,lane,input,hit,cutoff,near} from '../src/game.t
  assert.equal(p.j,0)
 }
 
-for(const type of ['solo','multi']){
+for(const type of ['solo','multi','special']){
  const p=player('A',0),g=game(42,0,type,[p])
  step(g,.1)
  assert.equal(p.j,0,'Standing still requires no input')
@@ -98,17 +98,47 @@ for(let s=0;s<5;s++){
  assert.ok(g.done&&b.place===1&&a.place===2)
 }
 for(let s=0;s<5;s++){
- const d=game(100,s,'daily',[player('A',s)])
+ const d=game(100,s,'solo',[player('A',s)])
  for(let r=0;r<80;r++)assert.deepEqual(lane(d,r),lane({...d,t:30},r))
  while(cutoff(d)<-.02){step(d,.01);assert.ok(!d.players[0].death)}
  step(d,.05)
  assert.equal(d.players[0].death,'Snatched!')
 }
-for(const size of [3,5,10]){
- const m=game(42,0,'multi',Array.from({length:size},(_,i)=>player('Bot',i%5,i-5,true)))
+for(const type of ['multi','special'])for(const size of [3,5,10]){
+ const m=game(42,0,type,Array.from({length:size},(_,i)=>player('Bot',i%5,i-5,true)))
  for(let i=0;i<20000&&!m.done;i++)step(m,1/90)
  assert.ok(m.done)
  assert.deepEqual(m.players.map(o=>o.place).sort((a,b)=>a-b),Array.from({length:size},(_,i)=>i+1))
+}
+{
+ const rounds=[42,43,44,45].map(seed=>game(seed,0,'special',[]))
+ const courses=rounds.map(g=>Array.from({length:48},(_,row)=>lane(g,row)))
+ assert.equal(new Set(courses.map(rows=>rows.map(l=>l.kind).join(''))).size,rounds.length,'Rush road layouts vary between seeds')
+ const placements=courses.map(rows=>rows.map(l=>[...l.drops.keys()].sort((a,b)=>a-b)))
+ assert.equal(new Set(placements.map(rows=>JSON.stringify(rows))).size,rounds.length,'Pickup locations vary between seeds')
+ for(const [i,rows] of courses.entries()){
+  assert.ok(rows[2].drops.size>0,'An opening pickup is always available')
+  assert.ok(rows.some(l=>l.kind==='r'),'The random course has traffic')
+  for(const [r,l] of rows.entries()){
+   assert.deepEqual(l,lane(rounds[i],r),'A seed produces a stable lane')
+   assert.ok(!l.drops.size||l.kind==='g','Pickups spawn on grass')
+   for(const x of l.drops.keys())assert.ok(!l.blocks.has(x)&&Math.abs(x)<=8)
+  }
+ }
+}
+{
+ const a=player('A',0),b=player('B',1),g=game(42,0,'special',[a,b])
+ const [column,item]=getLane(g,2).drops.entries().next().value
+ a.x=b.x=column
+ a.r=b.r=2
+ step(g,.01)
+ assert.equal(a.item,item)
+ assert.equal(b.item,null,'Only one runner can claim a lucky block')
+ a.item='rocket'
+ assert.equal(usePowerUp(g,a),true)
+ step(g,.1)
+ assert.equal(a.item,null)
+ assert.ok(a.r>2,'Using the rocket moves the runner forward')
 }
 for(let theme=0;theme<5;theme++){
  const openings=new Set()

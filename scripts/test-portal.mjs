@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import {chromium} from 'playwright-core'
 import {preview} from 'vite'
+import {game,lane} from '../src/game.ts'
 
-process.env.RANK_DB=':memory:'
 const server=await preview({
  build:{outDir:'release/crazygames'},
  preview:{port:0,host:'127.0.0.1',strictPort:true}
@@ -43,7 +43,7 @@ try{
  const select=id=>page.locator(`[data-id="${id}"]:visible`).last()
  await page.goto(server.resolvedUrls.local[0])
  await select('start').waitFor()
- assert.equal(await page.locator('nav button').count(),3)
+ assert.deepEqual(await page.locator('nav button').allTextContents(),['Shop','Classic','Bot Match','Power-Up Rush'])
  assert.equal(await select('audio').isDisabled(),true)
  assert.match(await page.locator('button.wallet').textContent(),/23/)
  for(const [width,height] of [[320,568],[844,390],[768,1024],[1152,720]]){
@@ -72,9 +72,25 @@ try{
  await page.reload()
  await select('start').waitFor()
  assert.match(await page.locator('button.wallet').textContent(),/58/)
- await select('multi').tap()
- await select('start').tap()
+ await select('special').tap()
+ assert.equal(await page.locator('.power-guide > div').count(),6)
+ let seed=0
+ while(lane(game(seed,0,'special',[]),2).drops.get(0)!=='peel')seed++
+ await select('start').evaluate((button,seed)=>{
+  const random=Math.random
+  const values=[.99,.99,0,seed/2**32]
+  Math.random=()=>values.shift()??random()
+  try{button.click()}finally{Math.random=random}
+ },seed)
  await page.locator('#cue').waitFor()
+ assert.equal(await page.evaluate(()=>window.sdkEvents.includes('start')),false,'Countdown is not reported as gameplay')
+ await page.waitForFunction(()=>document.querySelector('#cue')?.textContent==='GO!')
+ await page.touchscreen.tap(155,400)
+ await page.waitForFunction(()=>document.querySelector('#score')?.textContent==='1')
+ await page.touchscreen.tap(155,400)
+ await select('use-item').tap()
+ await select('use-item').waitFor({state:'hidden'})
+ assert.deepEqual(await page.evaluate(()=>window.sdkEvents),['start'])
 
  const fallback=await browser.newPage()
  fallback.on('pageerror',error=>errors.push(error))
@@ -84,7 +100,7 @@ try{
  await fallback.locator('button.wallet').waitFor()
  assert.match(await fallback.locator('button.wallet').textContent(),/7/)
  assert.deepEqual(errors,[])
- console.log('CrazyGames build passed progress, mute, gameplay events, touch, layouts, bot match and SDK fallback')
+ console.log('CrazyGames build passed progress, mute, gameplay events, touch, layouts, Rush pickups and SDK fallback')
 }finally{
  await browser.close()
  await server.close()

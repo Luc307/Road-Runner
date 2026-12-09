@@ -7,7 +7,7 @@ main{z-index:1}
 .game-message{position:absolute;inset:0;display:grid;place-items:center;padding:1rem;text-align:center}
 .menu{display:grid;grid-template-rows:auto minmax(0,1fr) auto;background:#36243722}
 header{display:flex;align-items:center;justify-content:space-between;padding:.65rem 2.5vw}
-header>div,.bar,.sizes,.dailyhead{display:flex;align-items:center;gap:.65rem}
+header>div,.sizes{display:flex;align-items:center;gap:.65rem}
 .logo{width:7.85rem;filter:drop-shadow(2px 3px var(--ink))}
 h1,h2,h3,p{margin:0}
 h1,.play,#labels,.caption,nav span,.card span,.go,.result{color:white;text-shadow:2px 2px var(--ink),-2px -2px var(--ink),2px -2px var(--ink),-2px 2px var(--ink),0 4px var(--ink)}
@@ -24,7 +24,7 @@ button svg,.pix{width:1.65rem;height:1.65rem;vertical-align:middle;flex-shrink:0
 .plain{padding:.25rem;background:none;box-shadow:none;border:none;color:inherit}
 .square{width:2.65rem;height:2.65rem;padding:0}
 .wallet{background:var(--ink);color:#ffe04b;min-width:5.5rem;font-size:1.1rem;box-shadow:0 3px #12162a}
-.gold,.go,.banner{background:var(--gold);color:var(--ink)}
+.gold,.go{background:var(--gold);color:var(--ink)}
 .go{color:white;font-size:1.38rem;min-width:9rem;padding:.75rem 1.4rem;background:#ffb51d}
 .go svg{filter:drop-shadow(2px 2px var(--ink))}
 .wrap{display:flex;flex-direction:column;align-items:center;overflow:auto;scrollbar-width:thin;padding:.5rem 1rem 1rem;pointer-events:auto}
@@ -74,7 +74,7 @@ nav span{text-shadow:0 2px #15294d;font-size:.93rem}
 nav .active{margin-top:-.68rem;background:#17abed;box-shadow:inset 0 4px #77ecff,0 -3px var(--ink),inset 0 -5px #0873ba}
 nav .active .pix{width:2.72rem;height:2.72rem}
 .shopgrid{grid-template-columns:1fr 1.28fr}
-.machine,.rules,.powers>div,.board{text-align:center;background:#d9edff;padding:.8rem;border-radius:5px}
+.machine,.rules,.powers>div{text-align:center;background:#d9edff;padding:.8rem;border-radius:5px}
 .machine{background:repeating-conic-gradient(#b4ebff 0 15deg,#c9f1ff 15deg 30deg)}
 .machine>.pix,.shake .pix,.pop .pix{height:5.3rem;width:5.3rem}
 p{margin:.58rem 0 .86rem}
@@ -88,13 +88,7 @@ p{margin:.58rem 0 .86rem}
 .solo{background:none}
 .solo .wrap{position:relative;pointer-events:none}
 .solo article{display:contents}
-.solo article>.go{position:absolute;align-self:center;bottom:1.1rem}
-.solo .banner{position:absolute;left:0;top:50%;transform:translateY(-50%);flex-direction:column;width:5rem;aspect-ratio:1;border-radius:0;padding:.28rem;font-size:.85rem;line-height:1.15;text-align:center}
-.dailyhead,.bar{justify-content:space-between}.dailyhead img{height:3rem}
-.board{max-height:38vh;overflow:auto;min-height:12rem}
-.board div{display:flex;padding:.5rem;background:#228dd7;color:white;margin-bottom:.24rem}
-.board div:nth-child(1){background:#ffb72c;color:var(--ink)}.board div:nth-child(2){background:#b6c4df;color:var(--ink)}.board div:nth-child(3){background:#d77848}.board .mine{outline:2px solid var(--ink)}
-.bar{margin-top:.84rem}
+.solo article>.go{position:absolute;left:50%;translate:-50% 0;bottom:1.1rem}
 dialog{text-align:center;min-width:min(21rem,94vw);color:var(--ink);animation:appear .22s}
 dialog h2{margin:.4rem 0 1rem}dialog .showcase{margin-bottom:1rem}
 dialog::backdrop{background:#131c426a}input{padding:.5rem;max-width:70vw}
@@ -112,7 +106,6 @@ dialog::backdrop{background:#131c426a}input{padding:.5rem;max-width:70vw}
 @media(max-width:700px){
  :root{font-size:clamp(13px,3.62vw,17px)}
  header{padding:.58rem .7rem}.logo{width:5rem}h1{font-size:1.05rem;left:44%}
- .daily h1,.multi h1{font-size:.9rem}
  header>div{gap:.32rem}.wallet{min-width:3rem;font-size:.68rem;padding:.25rem}.square{width:2.35rem;height:2.35rem}
  .wrap{padding:.38rem .59rem .85rem}
  article{padding:.75rem .75rem 1.15rem;border-width:3px}
@@ -126,8 +119,7 @@ dialog::backdrop{background:#131c426a}input{padding:.5rem;max-width:70vw}
  .quest progress{display:none}.quest span{margin-left:auto}
  .machine>.pix{height:4rem}.gift{padding:.42rem}
  .powers{font-size:.82rem}.powers small{font-size:.71rem}
- .multi .showcase{min-height:11rem}
- .board{max-height:45vh}.bar .go{min-width:8rem;font-size:1.1rem}
+ .multi .showcase,.special .showcase{min-height:11rem}
 }
 @media(max-height:560px) and (min-width:701px){:root{font-size:12px}.logo{width:5rem}nav .pix{height:1.6rem}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
@@ -156,7 +148,7 @@ dialog:has(.result)::backdrop{background:transparent}
 .menu header,.menu.solo header{justify-content:space-between;min-height:0;background:#0b306bc9;border-bottom:2px solid #8cd9ff55;padding:.72rem 3vw}
 .menu h1,.menu.solo h1{left:50%;transform:translateX(-50%);font-size:clamp(13px,1.65vw,24px);text-shadow:0 3px #102953}
 .menu .wallet,.menu .square{background:#102958;color:white;border:1px solid #76affb80;border-radius:2rem;box-shadow:none}
-.menu nav{grid-template-columns:repeat(3,minmax(0,1fr));width:100%;padding: .38rem max(1%,calc((100vw - 45rem)/2)) max(.4rem,env(safe-area-inset-bottom));margin:0;background:#102e65;border:0;border-top:2px solid #6096d7;border-radius:0}
+.menu nav{grid-template-columns:repeat(4,minmax(0,1fr));width:100%;padding: .38rem max(1%,calc((100vw - 45rem)/2)) max(.4rem,env(safe-area-inset-bottom));margin:0;background:#102e65;border:0;border-top:2px solid #6096d7;border-radius:0}
 .menu nav button{margin:0;background:transparent;box-shadow:none;flex-direction:row;gap:.55rem;padding:.42rem 0;border-radius:.55rem}
 .menu nav .active{background:#2366bd;box-shadow:inset 0 -3px #63dbff}
 .menu nav button .pix{width:1.65rem;height:1.65rem}
@@ -247,13 +239,24 @@ dialog:has(.reveal){animation:none}
 @keyframes prizeRise{0%{opacity:0;transform:translateY(12%) scale(.52) rotate(-9deg)}65%{opacity:1;transform:scale(1.06) rotate(2deg)}100%{transform:none}}
 @keyframes prizeLabel{from{opacity:0;transform:translateY(12px)}}
 @media(prefers-reduced-motion:reduce){.reveal:before{animation:none}}
+.power-guide{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.5rem;margin-top:.85rem}
+.power-guide>div{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:.18rem .42rem;padding:.5rem;background:#edf7ff;border:2px solid #afcee9;text-align:left}
+.power-guide .pix{grid-row:span 2}
+.power-guide small{line-height:1.2;color:#38547d}
 .queue{width:min(38rem,85vw)}
 .lineup{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(6rem,30%),1fr));gap:.65rem}
 .slot{position:relative;display:grid;grid-template-rows:5rem auto;align-content:center;justify-items:center;min-width:0;background:linear-gradient(#2c68ae,#142e5a);color:white;border:2px solid #17345a;box-shadow:inset 0 2px #8bd1ff;padding:.35rem .2rem .55rem}
 .slot::before{content:'';position:absolute;top:3.72rem;width:72%;height:1.3rem;background:#518bd0;clip-path:polygon(15% 0,85% 0,100% 52%,90% 100%,10% 100%,0 52%)}
 .slot img{position:relative;width:100%;height:5rem;object-fit:contain;object-position:center bottom;filter:drop-shadow(0 3px #102d54)}
 .slot b{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.83rem}
-.slot .empty-slot{align-self:center;color:#c7e5ff}
+#slot{position:absolute;right:max(.65rem,env(safe-area-inset-right));top:50%;transform:translateY(-50%)}
+.item-button{display:grid;gap:.1rem;min-width:3rem;padding:.45rem .4rem}
+.item-button .pix{width:2.2rem;height:2.2rem}
+.item-button kbd{font:inherit;font-size:.72rem}
+#ink-warning:not([hidden]){position:absolute;top:34%;left:0;right:0;display:grid;justify-items:center;gap:.35rem;color:#ffe4fa}
+#ink-warning .pix{width:4.6rem;height:4.6rem;animation:ink-in .65s ease-out both}
+canvas.inked,body:has(canvas.inked) #labels{filter:blur(8px)}
+@keyframes ink-in{from{transform:translateY(-5rem) scale(.25) rotate(-35deg);opacity:0}65%{transform:scale(1.23) rotate(12deg)}to{transform:none}}
 .round-winner{position:absolute;left:0;right:0;top:8%;color:white;text-shadow:0 3px #172349,2px 0 #172349,-2px 0 #172349;animation:appear .35s ease-out}
 .round-winner h2{color:#ffdc54;font-size:clamp(2rem,7vw,4rem);line-height:1}
 .round-winner .pix{width:3.2rem;height:3.2rem}
@@ -263,3 +266,5 @@ dialog:has(.reveal){animation:none}
 .standings li.mine{box-shadow:inset 3px 0 #2476c7}
 .standings img{width:2rem;height:1.75rem;object-fit:contain}
 .standings small{display:inline;color:#35527a}
+
+@media(max-width:620px){.power-guide{grid-template-columns:repeat(2,minmax(0,1fr))}}

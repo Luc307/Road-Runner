@@ -2,7 +2,6 @@ import {chromium} from 'playwright-core'
 import {preview} from 'vite'
 import assert from 'node:assert/strict'
 import {tmpdir} from 'node:os'
-process.env.RANK_DB=':memory:'
 const server=await preview({preview:{port:0,host:'127.0.0.1',strictPort:true}})
 const browser=await chromium.launch({executablePath:process.env.CHROME,args:['--enable-unsafe-swiftshader']})
 try{
@@ -17,10 +16,9 @@ try{
  const click=(k,b=p)=>b.locator('[data-id="'+k+'"]').filter({visible:true}).last().click()
  const shot=async n=>{await p.waitForTimeout(300);await p.screenshot({path:tmpdir()+'/'+n+'.png'})}
  await p.locator('main.menu.solo').waitFor()
- assert.equal(await p.locator('main [data-id=start], main [data-id=collection], .solofoot').count(),0)
- const dailyBox=await p.locator('[data-id=daily]').boundingBox()
- assert.equal(dailyBox.x,0)
- assert.equal(dailyBox.width,dailyBox.height)
+ assert.deepEqual(await p.locator('nav button').allTextContents(),['Shop','Classic','Bot Match','Power-Up Rush'])
+ assert.equal(await p.locator('[data-id=daily]').count(),0)
+ await p.locator('main [data-id=start]').waitFor()
  await shot('desk')
  await p.setViewportSize({width:390,height:844})
  await shot('phone')
@@ -89,32 +87,25 @@ try{
  assert.equal(await p.evaluate(()=>Object.keys(localStorage).some(k=>k.includes('runs')&&localStorage[k]==='1')),true)
  await click('leave')
  console.log('Solo, wallet and unlock passed')
- if(!process.env.URL){
-  await click('daily');await click('start')
-  await p.waitForFunction(()=>document.querySelector('#cue')?.textContent==='GO!')
-  await p.keyboard.press('w')
-  await p.locator('.result').waitFor()
-  await click('leave')
-  await p.locator('.mine').filter({hasText:'Runner Test'}).waitFor()
-  const q=await open()
-  await click('solo',q);await click('daily',q)
-  await q.locator('.board').filter({hasText:'Runner Test'}).waitFor()
-  for(const b of [p,q])await click('multi',b)
-  await shot('arena')
-  for(const b of [p,q])await click('start',b)
-  await p.locator('#wait').filter({hasText:'2 / 3'}).waitFor()
-  assert.equal(await p.locator('.lineup .slot img').count(),2)
-  await p.waitForFunction(()=>document.querySelector('#cue')?.textContent==='GO!')
-  await p.keyboard.press('ArrowLeft')
-  assert.equal(await p.locator('#score').textContent(),'0','Lateral hops preserve the score')
-  await p.keyboard.press('ArrowUp')
-  await p.waitForFunction(()=>document.querySelector('#score')?.textContent==='1')
-  await q.locator('#labels').filter({hasText:'Runner Test'}).waitFor()
-  await p.locator('.standings').waitFor({timeout:75000})
-  assert.equal(await p.locator('.standings li').count(),3)
-  console.log('Shared daily leaderboard and multiplayer passed')
- }
+ await click('multi')
+ await click('size5')
+ await click('start')
+ assert.equal(await p.locator('.lineup .slot img').count(),5)
+ await p.waitForFunction(()=>document.querySelector('#cue')?.textContent==='GO!')
+ await p.keyboard.press('ArrowLeft')
+ assert.equal(await p.locator('#score').textContent(),'0','Lateral hops preserve the score')
+ await p.keyboard.press('ArrowUp')
+ await p.waitForFunction(()=>document.querySelector('#score')?.textContent==='1')
+ await click('pause');await click('leave')
+ await click('special')
+ assert.equal(await p.locator('.power-guide > div').count(),6)
+ await click('size3')
+ await click('start')
+ assert.equal(await p.locator('.lineup .slot img').count(),3)
+ await p.waitForFunction(()=>document.querySelector('#cue')?.textContent==='GO!')
+ await p.locator('.standings').waitFor({timeout:75000})
+ assert.equal(await p.locator('.standings li').count(),3)
+ await click('start')
+ await p.locator('.lineup').waitFor()
+ console.log('Bot Match and Power-Up Rush passed, including Rush replay')
 }finally{await browser.close();await server.close()}
-
-
-
